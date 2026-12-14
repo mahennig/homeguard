@@ -11,7 +11,7 @@ services:
     restart: unless-stopped
     user: "${HOMEGUARD_UID:?}:${HOMEGUARD_GID:?}"
     read_only: true
-    cap_drop: [ALL]              # scans run as TCP connect scans (nmap -sT), no raw sockets needed
+    cap_drop: [ALL]              # scans are TCP connect scans, no raw sockets needed
     security_opt: ["no-new-privileges:true"]
     tmpfs: [/tmp]
     mem_limit: 512m

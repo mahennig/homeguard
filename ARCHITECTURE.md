@@ -45,7 +45,7 @@ Three paths lead to the inbox, and two of them (heartbeat, canary) keep working 
 
 - **Stack:** Java 21, Quarkus (REST, REST Client, Scheduler, Hibernate ORM Panache, Flyway, Mailer, Qute, SmallRye Health), PostgreSQL.
 - **Build:** Gradle multi-project (Kotlin DSL): `core`, `plugins:*`, `app`. All versions in `gradle/libs.versions.toml`; the wrapper is committed and validated in CI.
-- **Libraries:** dnsjava (DNS), jsoup (HTML and script sources), an nmap binary in the image for LAN scans.
+- **Libraries:** dnsjava (DNS), jsoup (HTML and script sources). LAN scans are plain TCP connects from Java, no nmap binary needed.
 - **Image:** multi-arch (`amd64`, `arm64`), built with Quarkus' Jib container-image extension, published to GHCR with versioned releases.
 - **Memory budget:** at most 512 MB for the hub. If that is too tight: Quarkus native image.
 - **UI:** Qute dashboard bound to `127.0.0.1`, exposed only over the VPN. No port on the router.
@@ -161,7 +161,7 @@ public interface AlertChannel {
 
 | Risk | Measure |
 |---|---|
-| Container escape | non-root user, `read_only: true`, `cap_drop: [ALL]` (nmap runs as a TCP connect scan `-sT` and needs no raw sockets), `no-new-privileges`, **no** Docker socket |
+| Container escape | non-root user, `read_only: true`, `cap_drop: [ALL]` (LAN scans are TCP connect scans and need no raw sockets), `no-new-privileges`, **no** Docker socket |
 | Token theft | all tokens read-only and with an expiry date, only as Docker secrets or in `.env` with mode `600` |
 | Dashboard access | VPN only, plus a VPN ACL: your own devices only |
 | Manipulated results | watchdog and heartbeat are independent; canary alerts bypass the hub |

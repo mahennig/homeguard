@@ -76,7 +76,7 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 - **E7-1** Syslog receiver (TCP 5514, `127.0.0.1` only), parser for DSM log formats.
 - **E7-2** Rules: `nas.login.foreign-ip`, `nas.login.failures`, `nas.user-created`, `nas.package-change`, `nas.backup.age`, `nas.snapshot.age`.
   AC: provoked failed logins → HIGH finding.
-- **E7-3** `nas.exposure-lan`: nmap from the hub against the NAS's LAN IP, expected ports from the inventory.
+- **E7-3** `nas.exposure-lan`: port scan from the hub against the NAS's LAN IP, expected ports from the inventory. *(Done with TCP connects instead of nmap; not yet tested against a NAS.)*
 
 ## Phase 3 – PC, untrusted networks, dashboard
 

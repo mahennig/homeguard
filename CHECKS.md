@@ -122,10 +122,12 @@ Notes for `ts.*` (plugin `tailscale`, asset `vpn`):
 | `nas.package-change` | D | Package installed or removed | syslog | HIGH | 2 |
 | `nas.backup.age` | P | Last successful Hyper Backup < 26 h ago | syslog | HIGH | 2 |
 | `nas.snapshot.age` | P | Last snapshot < 26 h ago | syslog | HIGH | 2 |
-| `nas.exposure-lan` | P | Only expected services open (e.g. DSM HTTPS 5001, SMB 445); no SSH 22, Telnet 23, HTTP 5000 or FTP 21 | nmap from the hub against the LAN IP | HIGH | 2 |
+| `nas.exposure-lan` | P | Only expected services open (e.g. DSM HTTPS 5001, SMB 445); no SSH 22, Telnet 23, HTTP 5000 or FTP 21 | TCP connect scan from the hub against the LAN IP | HIGH | 2 |
 | `nas.manual-review` | P | Quarterly confirmation: `admin` disabled, 2FA enforced, auto block on, firewall rules, QuickConnect off, auto update on, Security Advisor clean | checklist in the weekly report | MEDIUM | 2 |
 
 The LAN subnet comes from `sites[].lan` in the inventory.
+
+`nas.exposure-lan` (plugin `synology`, needs `lan_ip`) tries TCP ports 1 to `max_port` (default 10000) once a day and fails for every open port that is not in `expected_lan_ports`. No open port at all is UNKNOWN, as the NAS is then probably off or filters the hub. UDP is not scanned. If the hub runs on the NAS itself, the DSM firewall may treat it differently from other devices on the LAN.
 
 ## Windows PC (osquery)
 

@@ -56,7 +56,7 @@ checks:
 
 sites:
   - id: home
-    lan: 192.168.178.0/24
+    lan: 192.0.2.0/24
     trusted: true
     router:
       type: fritzbox
@@ -80,7 +80,7 @@ nas:
   - name: nas
     type: synology
     site: home
-    lan_ip: 192.168.178.10
+    lan_ip: 192.0.2.10
     expected_lan_ports: [445, 5001]
     syslog_port: 5514
 
