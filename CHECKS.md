@@ -144,3 +144,12 @@ The LAN subnet comes from `sites[].lan` in the inventory.
 | `pc.os-patch` | P | Last Windows update < 35 days ago | `patches` | MEDIUM | 3 |
 | `pc.tailscale` | P | Tailscale service running | `services` | MEDIUM | 3 |
 | `pc.agent-freshness` | P | Last report younger than `max_report_age_days` | hub | LOW | 3 |
+
+Notes for `pc.*` (plugin `windows-agent`, one asset per entry under `pcs`):
+
+- The checks evaluate the latest report every 15 minutes. A query that failed on the PC makes its check an ERROR, never an empty result. Before the first report, posture checks are UNKNOWN and detect checks an ERROR.
+- Version numbers in paths, the random suffix of per-user services (`CDPUserSvc_3f2a1`), and program and extension versions are removed, so ordinary updates raise no finding.
+- `pc.listening-ports`, `pc.programs` and `pc.browser-extensions` only report additions. Ports from 49152 up are dynamic and shown as `dynamic`. A program that listens only now and then can be reported again each time it comes back.
+- `pc.bitlocker` checks the drive in `drive` (default `C:`). `pc.os-patch`: `max_age_days` (default 35).
+- `pc.daily-user-not-admin` warns if a logged-in user is a direct member of the local Administrators group.
+- `pc.agent-freshness` uses the hub's receive time, not the PC's clock.

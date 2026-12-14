@@ -12,7 +12,7 @@
     "scheduled_tasks": "SELECT name, path, action, enabled FROM scheduled_tasks WHERE path NOT LIKE '\\Microsoft\\%';",
     "listening_ports": "SELECT DISTINCT p.name, p.path, lp.port, lp.protocol, lp.address FROM listening_ports lp JOIN processes p USING (pid) WHERE lp.address NOT IN ('127.0.0.1', '::1');",
     "programs": "SELECT name, version, publisher FROM programs;",
-    "browser_extensions": "SELECT browser_type, name, identifier, version, permissions FROM chrome_extensions;",
+    "browser_extensions": "SELECT u.username, e.browser_type, e.name, e.identifier, e.version, e.permissions FROM users u CROSS JOIN chrome_extensions e USING (uid);",
     "patches": "SELECT hotfix_id, installed_on FROM patches;",
     "tailscale_service": "SELECT name, status, start_type FROM services WHERE name = 'Tailscale';",
     "default_route": "SELECT gateway, interface FROM routes WHERE destination = '0.0.0.0';",

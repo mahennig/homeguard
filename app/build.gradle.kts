@@ -13,6 +13,7 @@ dependencies {
     implementation(project(":plugins:tailscale"))
     implementation(project(":plugins:cloudflare"))
     implementation(project(":plugins:hibp"))
+    implementation(project(":plugins:windows-agent"))
     implementation(libs.quarkus.arc)
     implementation(libs.quarkus.rest)
     implementation(libs.quarkus.smallrye.health)
