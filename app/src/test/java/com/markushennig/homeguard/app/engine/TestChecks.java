@@ -60,6 +60,34 @@ public final class TestChecks {
         }
     }
 
+    /** DETECT check whose snapshot the test controls. */
+    @ApplicationScoped
+    public static class Detecting extends SiteCheck {
+        public static volatile String content = "{\"devices\":[\"aa:bb\"]}";
+        private static final tools.jackson.databind.json.JsonMapper JSON =
+                tools.jackson.databind.json.JsonMapper.builder().build();
+
+        @Override
+        public String id() {
+            return "test.detecting";
+        }
+
+        @Override
+        public Kind kind() {
+            return Kind.DETECT;
+        }
+
+        @Override
+        public Severity defaultSeverity() {
+            return Severity.CRITICAL;
+        }
+
+        @Override
+        public CheckOutcome run(Asset asset, CheckContext ctx) {
+            return CheckOutcome.snapshot(JSON.readTree(content));
+        }
+    }
+
     @ApplicationScoped
     public static class Broken extends SiteCheck {
         @Override
