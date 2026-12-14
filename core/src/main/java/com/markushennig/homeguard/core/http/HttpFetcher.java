@@ -89,10 +89,8 @@ public class HttpFetcher {
     private final Map<String, Instant> nextAllowed = new HashMap<>();
 
     private HttpFetcher(Builder b) {
-        this.following = HttpClient.newBuilder().connectTimeout(b.connectTimeout)
-                .followRedirects(HttpClient.Redirect.NORMAL).build();
-        this.notFollowing = HttpClient.newBuilder().connectTimeout(b.connectTimeout)
-                .followRedirects(HttpClient.Redirect.NEVER).build();
+        this.following = client(b).followRedirects(HttpClient.Redirect.NORMAL).build();
+        this.notFollowing = client(b).followRedirects(HttpClient.Redirect.NEVER).build();
         this.maxAttempts = b.maxAttempts;
         this.initialBackoff = b.initialBackoff;
         this.maxBackoff = b.maxBackoff;
@@ -100,6 +98,14 @@ public class HttpFetcher {
         this.hostIntervals = Map.copyOf(b.hostIntervals);
         this.sleeper = b.sleeper;
         this.clock = b.clock;
+    }
+
+    private static HttpClient.Builder client(Builder b) {
+        HttpClient.Builder builder = HttpClient.newBuilder().connectTimeout(b.connectTimeout);
+        if (b.sslContext != null) {
+            builder.sslContext(b.sslContext);
+        }
+        return builder;
     }
 
     public static Builder builder() {
@@ -207,6 +213,7 @@ public class HttpFetcher {
         private final Map<String, Duration> hostIntervals = new HashMap<>();
         private Sleeper sleeper = d -> Thread.sleep(d.toMillis());
         private Clock clock = Clock.systemUTC();
+        private javax.net.ssl.SSLContext sslContext;
 
         public Builder connectTimeout(Duration v) {
             connectTimeout = v;
@@ -241,6 +248,12 @@ public class HttpFetcher {
 
         public Builder sleeper(Sleeper v) {
             sleeper = v;
+            return this;
+        }
+
+        /** Only for tests against local mock servers; production uses the JDK trust store. */
+        public Builder sslContext(javax.net.ssl.SSLContext v) {
+            sslContext = v;
             return this;
         }
 

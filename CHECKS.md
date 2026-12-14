@@ -25,6 +25,13 @@ Applies to every entry under `websites` in the inventory.
 | `domain.nameservers` | D | Nameservers changed (domain hijacking) | RDAP + DNS | CRITICAL | 1 |
 | `web.deploy-correlation` | – | Not a check of its own: matches `web.content` diffs to successful deploy workflows | GitHub API | – | 1 |
 
+Notes and parameters (set per check under `checks:` or per website, see CONFIGURATION.md):
+
+- `web.tls.expiry`: `warn_days` (default 14), `fail_days` (default 3). Reads the certificate even if the chain is invalid.
+- `web.tls.config`: validates against the JDK trust store with hostname verification. The JVM itself refuses TLS 1.0/1.1, so whether a server still *accepts* them is not probed; use an external scanner for that.
+- `web.https-redirect`: no answer on port 80 counts as PASS (nobody can be served over plain HTTP); a redirect to HTTPS on another host is WARN.
+- `web.uptime`: requests the first of the website's `paths`, following redirects.
+
 ## External attack surface (watchdog)
 
 | ID | Type | What | Source | Severity | Phase |

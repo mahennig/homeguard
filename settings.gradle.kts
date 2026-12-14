@@ -15,4 +15,5 @@ rootProject.name = "homeguard"
 
 include("core")
 include("plugins:mail")
+include("plugins:website")
 include("app")

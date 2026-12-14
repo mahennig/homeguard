@@ -7,6 +7,7 @@ dependencies {
     implementation(enforcedPlatform(libs.quarkus.bom))
     implementation(project(":core"))
     implementation(project(":plugins:mail"))
+    implementation(project(":plugins:website"))
     implementation(libs.quarkus.arc)
     implementation(libs.quarkus.rest)
     implementation(libs.quarkus.smallrye.health)
