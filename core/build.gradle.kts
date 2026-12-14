@@ -11,6 +11,7 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.assertj)
+    testImplementation(libs.wiremock)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

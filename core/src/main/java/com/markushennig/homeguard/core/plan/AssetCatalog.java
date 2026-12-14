@@ -1,0 +1,35 @@
+package com.markushennig.homeguard.core.plan;
+
+import com.markushennig.homeguard.core.check.Area;
+import com.markushennig.homeguard.core.check.Asset;
+import com.markushennig.homeguard.core.inventory.Inventory;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** Derives the assets from the inventory. Keys are stable across restarts. */
+public final class AssetCatalog {
+
+    private AssetCatalog() {
+    }
+
+    public static List<Asset> from(Inventory inventory) {
+        List<Asset> assets = new ArrayList<>();
+        for (var site : inventory.sites()) {
+            assets.add(new Asset("site:" + site.id(), Area.NETWORK, site.router().type(), site.id(), Map.of(), site));
+        }
+        for (var nas : inventory.nas()) {
+            assets.add(new Asset("nas:" + nas.name(), Area.NAS, nas.type(), nas.name(), nas.checks(), nas));
+        }
+        for (var pc : inventory.pcs()) {
+            assets.add(new Asset("pc:" + pc.name(), Area.PC, pc.os(), pc.name(), pc.checks(), pc));
+        }
+        for (var website : inventory.websites()) {
+            if (website.enabled()) {
+                assets.add(new Asset("website:" + website.domain(), Area.WEBSITE, "website", website.domain(),
+                        website.checks(), website));
+            }
+        }
+        return List.copyOf(assets);
+    }
+}
