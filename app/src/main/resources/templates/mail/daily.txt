@@ -1,0 +1,14 @@
+homeguard daily digest: {findings.size} new finding(s)
+
+{#for f in findings}
+[{f.severity}] {f.title}
+  Check: {f.checkId}, asset: {f.asset}, first seen: {f.firstSeen}
+{#if f.fixHint}
+  Fix: {f.fixHint}
+{/if}
+{#for c in f.changes}
+  {c}
+{/for}
+
+{/for}
+Dashboard (VPN only): {dashboardUrl}

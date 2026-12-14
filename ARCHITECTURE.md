@@ -90,15 +90,21 @@ Canary tokens (e.g. from canarytokens.org) that alert your inbox **directly**, w
 ## Data model
 
 ```
-Asset          id, area, type, name, attributes(jsonb)
+Asset          id, key, area, type, name, attributes(jsonb), active
 CheckRun       id, checkId, assetId, startedAt, durationMs, outcome(OK|ERROR), error
 PostureResult  id, checkRunId, status(PASS|WARN|FAIL|UNKNOWN), message, fixHint
-Snapshot       id, checkRunId, contentHash, content(jsonb)
-Baseline       id, checkId, assetId, snapshotId, acceptedAt, acceptedBy(USER|CORRELATION)
+Snapshot       id, checkRunId?, checkId, assetId, createdAt, contentHash, content(jsonb)
+Baseline       id, checkId, assetId, snapshotId, acceptedAt, acceptedBy(USER|CORRELATION|SYSTEM)
 Finding        id, checkId, assetId, severity, title, details(jsonb), fixHint,
-               status(OPEN|ACKNOWLEDGED|EXPECTED|RESOLVED), firstSeen, lastSeen, notifiedAt
+               status(OPEN|ACKNOWLEDGED|EXPECTED|RESOLVED), snapshotHash, firstSeen, lastSeen,
+               notifiedAt, resolvedAt
 AgentDevice    id, name, tokenHash, lastReportAt
 ```
+
+- Assets are mirrored from the inventory on startup (key e.g. `website:example.com`); removed ones become inactive.
+- A snapshot is stored only when it differs from the baseline, so the table grows with changes, not with runs. It outlives the check run it came from (retention).
+- At most one active (`OPEN` or `ACKNOWLEDGED`) finding per check and asset, enforced by a partial unique index.
+- `SYSTEM` accepts the first baseline and pure removals for checks that only alert on additions.
 
 ## Plugin interface
 

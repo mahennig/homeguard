@@ -73,23 +73,25 @@ Channels are plugins: email (SMTP) first, later e.g. Telegram or ntfy.
 |---|---|
 | Specification (architecture, checks, configuration, backlog) | done |
 | Inventory schema + validator (`config/inventory.schema.json`, `tools/validate_inventory.py`) | done, runs in CI |
-| Watchdog as a reusable workflow (port scan, TLS, HTTPS) | done; content hashing to follow |
+| Watchdog as a reusable workflow (port scan, TLS, HTTPS, content hash) | done |
 | Repo security: CI, CodeQL, Dependabot, gitleaks, Gradle wrapper validation | done; GitHub settings are manual (see below) |
 | Deployment templates (`deploy/`) incl. Caddy for a custom domain | draft, not yet tested on a NAS |
 | Windows agent (`agent/`) | draft, not yet tested on Windows |
-| Hub (Quarkus, Gradle) | open, next step: backlog E1 |
+| Hub (Quarkus, Gradle): engine, findings, mail alerts, website/DNS/CT/domain checks, public IP sync | Phase 1 (E1–E4) implemented; PostgreSQL integration tests and app start (dev mode) verified locally |
+| Release images (GHCR, amd64/arm64, cosign) | done, runs on tag `v*` |
 
 **Enable once in the repo settings:** secret scanning + push protection, Dependabot alerts, private vulnerability reporting, a branch ruleset for `main`. Locally: `pip install pre-commit && pre-commit install`.
 
 ## Build
 
-The hub is a Gradle multi-project build (Kotlin DSL, version catalog in `gradle/libs.versions.toml`). Once the code exists:
+The hub is a Gradle multi-project build (Kotlin DSL, version catalog in `gradle/libs.versions.toml`): `core` (check API, engine), `plugins:*` (checks and alert channels), `app` (the Quarkus application). It needs JDK 21 or newer; the bytecode level is fixed at 21.
 
 ```bash
-./gradlew build          # compile, test (Testcontainers), checks
+./gradlew build                 # compile and test; tests that need Docker run only where Docker is available
+./gradlew :app:quarkusDev       # dev mode on http://127.0.0.1:8080, PostgreSQL via Quarkus Dev Services (Docker)
 ```
 
-The Gradle wrapper is committed and validated in CI.
+Health: `http://127.0.0.1:8080/q/health`. The Gradle wrapper is committed and validated in CI.
 
 ## Repository layout
 
@@ -100,6 +102,9 @@ config/              inventory.schema.json, inventory.example.yaml
 deploy/              compose.yaml, Caddyfile, Dockerfile.caddy, .env.example
 examples/            watchdog-caller.yml for your private watchdog repo
 tools/               validate_inventory.py
+core/                check API, inventory, engine, baseline/diff, alert routing
+plugins/             one Gradle subproject per plugin
+app/                 Quarkus application: persistence, scheduling, mail templates, dashboard
 ```
 
 ## Important: what does not belong in this repo

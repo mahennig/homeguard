@@ -1,5 +1,6 @@
 # Copy to .github/workflows/watchdog.yml in your PRIVATE watchdog repository.
-# Set the repository variable HOME_PUBLIC_IP (the hub updates it automatically later).
+# Repository variables: HOME_PUBLIC_IP (kept up to date by the hub, check net.fritz.public-ip)
+# and optionally CONTENT_HASHES (the job summary prints the current value after each run).
 name: watchdog
 
 on:
@@ -18,3 +19,4 @@ jobs:
       expected_open_ports: ""
       domains: "example.com,example.org"
       tls_warn_days: 14
+      content_hashes: ${{ vars.CONTENT_HASHES }}

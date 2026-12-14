@@ -1,0 +1,16 @@
+# Inventory for tests: no real assets, see CLAUDE.md
+version: 1
+owner:
+  timezone: Europe/Berlin
+alerts:
+  channels:
+    - type: mail
+      smtp: { host: localhost, port: 3025, starttls: false, username: alerts@example.test, password: "${TEST_SMTP_PASSWORD}" }
+      to: you@example.test
+plugins:
+  enabled: [website]
+sites:
+  - id: lab
+    lan: 10.0.0.0/24
+    trusted: true
+    router: { type: unmanaged }

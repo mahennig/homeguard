@@ -25,12 +25,29 @@ Applies to every entry under `websites` in the inventory.
 | `domain.nameservers` | D | Nameservers changed (domain hijacking) | RDAP + DNS | CRITICAL | 1 |
 | `web.deploy-correlation` | – | Not a check of its own: matches `web.content` diffs to successful deploy workflows | GitHub API | – | 1 |
 
+Notes and parameters (set per check under `checks:` or per website, see CONFIGURATION.md):
+
+- `web.tls.expiry`: `warn_days` (default 14), `fail_days` (default 3). Reads the certificate even if the chain is invalid.
+- `web.tls.config`: validates against the JDK trust store with hostname verification. The JVM itself refuses TLS 1.0/1.1, so whether a server still *accepts* them is not probed; use an external scanner for that.
+- `web.https-redirect`: no answer on port 80 counts as PASS (nobody can be served over plain HTTP); a redirect to HTTPS on another host is WARN.
+- `web.headers`: missing HSTS is FAIL; an HSTS `max-age` below 180 days and every other missing header are WARN. The fix hint is a Cloudflare response header transform rule when `proxy: cloudflare`, `.htaccess` lines on `shared-hosting`, and a CDN note on `github-pages` (no custom headers there).
+- `web.content`: per path, SHA-256 of the HTML and of every same-origin script and stylesheet it loads (at most 50 per page). Nonces, CSRF tokens and Cloudflare email obfuscation and beacon are removed before hashing. Third-party scripts are covered by `web.script-sources`.
+- `web.script-sources`: third-party hosts of `<script src>` and `<iframe src>` (subdomains of the site count as first party). Only new hosts raise a finding; removals are accepted silently.
+- `dns.*`: queried through the resolvers in `resolvers` (default `1.1.1.1, 9.9.9.9`), no cache. `dns.records` snapshots the union of their answers without TTLs; one failing resolver is tolerated.
+- `dns.email-auth`: FAIL without SPF or DMARC, with several SPF/DMARC records or `+all`; WARN for `?all`, DMARC `p=none`, or a non-sending domain (`v=spf1 -all`) whose DMARC policy is not `reject`.
+- `dns.caa`: WARN without a CAA `issue`/`issuewild` record; behind Cloudflare the hint lists the CAs Cloudflare uses.
+- `ct.new-certs`, `domain.*`: work on the registrable domain (public suffix list), e.g. `example.co.uk` for `www.example.co.uk`. `ct.new-certs` lists unexpired certificates for the domain and its subdomains from crt.sh (rate limited to one request per 5 s); only new certificates raise a finding.
+- `domain.expiry`: `warn_days` (default 30), `fail_days` (default 7). `domain.expiry` and `domain.lock` report UNKNOWN for TLDs without RDAP (or without a published expiry date). `domain.nameservers` combines the registry view (RDAP) and the DNS view (NS records).
+- `web.deploy-correlation`: for websites with `repo` and `deploy` other than `manual`, a `web.content` change is EXPECTED if a workflow listed in `deploy_workflows` (by name or file name; on GitHub Pages without a list: the built-in "pages build and deployment") succeeded within `deploy_window_minutes` (default 30) before detection. The baseline is then accepted automatically and the change only appears in the weekly report. A failing GitHub API never suppresses the alert.
+- `web.uptime`: requests the first of the website's `paths`, following redirects.
+
 ## External attack surface (watchdog)
 
 | ID | Type | What | Source | Severity | Phase |
 |---|---|---|---|---|---|
 | `ext.home.ports` | P | Home connection: only `expected_open_ports` open, default none (top 1000 TCP) | nmap in the watchdog | CRITICAL | 1 |
 | `ext.web.redundant` | P | `web.tls.expiry` and HTTPS status once more from outside | watchdog | HIGH | 1 |
+| `ext.web.content` | D | SHA-256 of page bodies against `vars.CONTENT_HASHES` (raw, not normalized: pages with nonces or timestamps change every run) | watchdog | HIGH | 1 |
 | `ext.hub.heartbeat` | P | Hub reports every 15 min | healthchecks.io | CRITICAL | 1 |
 
 ## Accounts
@@ -65,9 +82,11 @@ Applies to every entry under `websites` in the inventory.
 | `net.fritz.upnp` | P | UPnP port forwarding by devices disabled | TR-064 | HIGH | 2 |
 | `net.fritz.remote-access` | P | Router access from the internet (MyFRITZ!) off | TR-064 | HIGH | 2 |
 | `net.fritz.hosts` | D | Devices on the site's LAN (MAC, name); unknown device raises an alert | TR-064 host list | HIGH | 2 |
-| `net.fritz.public-ip` | – | Reads the public IP and sets `HOME_PUBLIC_IP` in the private watchdog repo | TR-064 | – | 1 |
+| `net.fritz.public-ip` | P | Reads the public IP and sets `HOME_PUBLIC_IP` in the private watchdog repo | TR-064 | MEDIUM | 1 |
 | `net.untrusted.hosts` | D | Devices on LANs with `trusted: false`, from the PC's ARP cache | PC agent (`arp_cache`) | MEDIUM | 3 |
 | `net.dns-filter` | P | DNS filter active (if set up) | test lookup of a blocked domain | LOW | 3 |
+
+`net.fritz.public-ip` belongs to the plugin `watchdog-sync` and runs every 15 minutes on the first trusted site with a FRITZ!Box. It reads the WAN address via TR-064 (`WANIPConnection`, then `WANPPPConnection`, digest authentication, port 49000) and writes `HOME_PUBLIC_IP` only when the value changed: the only write access in homeguard (ADR-1), with a token that may write variables of the watchdog repo only. A private, CGNAT (`100.64.0.0/10`) or missing address is reported as WARN and never written.
 
 ## NAS (without admin credentials, see ADR-2)
 

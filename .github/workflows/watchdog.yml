@@ -26,6 +26,12 @@ on:
         description: Fail if a certificate expires in fewer days
         type: number
         default: 14
+      content_hashes:
+        description: >-
+          Expected SHA-256 of page bodies, one "URL HASH" pair per line (pass vars.CONTENT_HASHES).
+          Empty = the job only reports the current hashes.
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -79,6 +85,63 @@ jobs:
             exit 1
           fi
           echo "No unexpected open ports."
+
+  content:
+    name: Content hashes
+    if: inputs.domains != '' || inputs.content_hashes != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DOMAINS: ${{ inputs.domains }}
+      EXPECTED: ${{ inputs.content_hashes }}
+    steps:
+      - name: Hash pages
+        run: |
+          # Pages to hash: every URL in content_hashes, otherwise https://<domain>/ for each domain.
+          declare -A expected
+          urls=()
+          while read -r url hash; do
+            [[ -z "$url" ]] && continue
+            if ! [[ "$url" =~ ^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/%-]*)?$ && "$hash" =~ ^[0-9a-f]{64}$ ]]; then
+              echo "::error::content_hashes: each line must be 'https://host/path <sha256>'"; exit 1
+            fi
+            expected["$url"]=$hash; urls+=("$url")
+          done <<< "$EXPECTED"
+          if (( ${#urls[@]} == 0 )); then
+            IFS=',' read -ra list <<< "$DOMAINS"
+            for d in "${list[@]}"; do
+              d="${d// /}"
+              [[ "$d" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] && urls+=("https://$d/")
+            done
+          fi
+
+          {
+            echo "### Content hashes"
+            echo "| URL | SHA-256 | Expected |"
+            echo "|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          fail=0; current=""
+          for url in "${urls[@]}"; do
+            if ! body=$(curl -sfL --max-time 20 --retry 2 --retry-delay 5 "$url"); then
+              echo "::error::$url: could not be fetched"; fail=1; continue
+            fi
+            hash=$(printf '%s' "$body" | sha256sum | cut -d' ' -f1)
+            current+="$url $hash"$'\n'
+            want=${expected["$url"]:-}
+            if [[ -z "$want" ]]; then state="–"
+            elif [[ "$want" == "$hash" ]]; then state="match"
+            else state="**changed**"; echo "::error::$url: content changed (expected ${want:0:12}…, got ${hash:0:12}…)"; fail=1
+            fi
+            echo "| $url | \`${hash:0:16}…\` | $state |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          {
+            echo ""
+            echo "After an intended deploy, set the repository variable CONTENT_HASHES to:"
+            echo '```'
+            printf '%s' "$current"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $fail
 
   websites:
     name: TLS and HTTPS checks

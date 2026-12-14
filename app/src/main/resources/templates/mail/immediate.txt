@@ -1,0 +1,18 @@
+{finding.severity}: {finding.title}
+
+Check:      {finding.checkId}
+Asset:      {finding.asset}
+First seen: {finding.firstSeen}
+{#if finding.fixHint}
+
+Fix: {finding.fixHint}
+{/if}
+{#if finding.changes}
+
+Changes:
+{#for c in finding.changes}
+  {c}
+{/for}
+{/if}
+
+Dashboard (VPN only): {dashboardUrl}/findings/{finding.id}

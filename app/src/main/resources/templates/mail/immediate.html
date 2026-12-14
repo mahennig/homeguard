@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><body style="font-family: system-ui, sans-serif; font-size: 15px; line-height: 1.5; max-width: 680px">
+<h2 style="font-size: 24px; line-height: 1.25; margin-bottom: 4px">{finding.severity}: {finding.title}</h2>
+<table style="border-collapse: collapse">
+  <tr><td style="padding-right: 12px; color: #555">Check</td><td><code>{finding.checkId}</code></td></tr>
+  <tr><td style="padding-right: 12px; color: #555">Asset</td><td>{finding.asset}</td></tr>
+  <tr><td style="padding-right: 12px; color: #555">First seen</td><td>{finding.firstSeen}</td></tr>
+</table>
+{#if finding.fixHint}
+<h3 style="font-size: 18px">Fix</h3>
+<p>{finding.fixHint}</p>
+{/if}
+{#if finding.changes}
+<h3 style="font-size: 18px">Changes</h3>
+<pre style="background: #f5f5f5; padding: 8px">{#for c in finding.changes}{c}
+{/for}</pre>
+{/if}
+<p><a href="{dashboardUrl}/findings/{finding.id}">Open in the dashboard</a> (VPN only)</p>
+</body></html>
