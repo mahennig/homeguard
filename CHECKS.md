@@ -47,6 +47,7 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 |---|---|---|---|---|---|
 | `ext.home.ports` | P | Home connection: only `expected_open_ports` open, default none (top 1000 TCP) | nmap in the watchdog | CRITICAL | 1 |
 | `ext.web.redundant` | P | `web.tls.expiry` and HTTPS status once more from outside | watchdog | HIGH | 1 |
+| `ext.web.content` | D | SHA-256 of page bodies against `vars.CONTENT_HASHES` (raw, not normalized: pages with nonces or timestamps change every run) | watchdog | HIGH | 1 |
 | `ext.hub.heartbeat` | P | Hub reports every 15 min | healthchecks.io | CRITICAL | 1 |
 
 ## Accounts

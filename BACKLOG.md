@@ -53,7 +53,7 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 - **E4-1** Watchdog with schedule, nmap top 1000 TCP against `HOME_PUBLIC_IP`, implemented as a reusable workflow (`workflow_call`) in this repo and called from a private repo. *(Done.)*
   AC: an open test port → workflow red → GitHub email.
 - **E4-2** `net.fritz.public-ip` in the hub: read the public IP via TR-064 and update the repo variable when it changes.
-- **E4-3** Redundant website checks in the watchdog. *(TLS, HTTPS status and redirect done; content hash open.)*
+- **E4-3** Redundant website checks in the watchdog. *(Done: TLS, HTTPS status, redirect, content hash against `vars.CONTENT_HASHES`.)*
 
 ## Phase 2 – Accounts, router, NAS
 
