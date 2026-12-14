@@ -8,14 +8,24 @@ public class Sources {
 
     private final String crtSh;
     private final String rdap;
+    private final String github;
 
     public Sources() {
-        this("https://crt.sh", "https://rdap.org");
+        this("https://crt.sh", "https://rdap.org", "https://api.github.com");
     }
 
     public Sources(String crtSh, String rdap) {
+        this(crtSh, rdap, "https://api.github.com");
+    }
+
+    public Sources(String crtSh, String rdap, String github) {
         this.crtSh = crtSh;
         this.rdap = rdap;
+        this.github = github;
+    }
+
+    public String github() {
+        return github;
     }
 
     public String crtSh() {

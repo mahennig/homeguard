@@ -38,6 +38,7 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 - `dns.caa`: WARN without a CAA `issue`/`issuewild` record; behind Cloudflare the hint lists the CAs Cloudflare uses.
 - `ct.new-certs`, `domain.*`: work on the registrable domain (public suffix list), e.g. `example.co.uk` for `www.example.co.uk`. `ct.new-certs` lists unexpired certificates for the domain and its subdomains from crt.sh (rate limited to one request per 5 s); only new certificates raise a finding.
 - `domain.expiry`: `warn_days` (default 30), `fail_days` (default 7). `domain.expiry` and `domain.lock` report UNKNOWN for TLDs without RDAP (or without a published expiry date). `domain.nameservers` combines the registry view (RDAP) and the DNS view (NS records).
+- `web.deploy-correlation`: for websites with `repo` and `deploy` other than `manual`, a `web.content` change is EXPECTED if a workflow listed in `deploy_workflows` (by name or file name; on GitHub Pages without a list: the built-in "pages build and deployment") succeeded within `deploy_window_minutes` (default 30) before detection. The baseline is then accepted automatically and the change only appears in the weekly report. A failing GitHub API never suppresses the alert.
 - `web.uptime`: requests the first of the website's `paths`, following redirects.
 
 ## External attack surface (watchdog)
