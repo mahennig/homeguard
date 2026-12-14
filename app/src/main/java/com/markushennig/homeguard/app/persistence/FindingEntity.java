@@ -70,6 +70,12 @@ public class FindingEntity extends PanacheEntityBase {
     @Column(name = "resolved_at")
     public Instant resolvedAt;
 
+    /** The finding with its asset loaded, for use outside the transaction; null if unknown. */
+    public static FindingEntity findWithAsset(long id) {
+        return FindingEntity.<FindingEntity>find("from FindingEntity f join fetch f.asset where f.id = ?1", id)
+                .firstResult();
+    }
+
     public static Optional<FindingEntity> findActive(String checkId, AssetEntity asset) {
         return find("checkId = ?1 and asset = ?2 and status in ?3", checkId, asset,
                 List.of(FindingStatus.OPEN, FindingStatus.ACKNOWLEDGED)).firstResultOptional();
