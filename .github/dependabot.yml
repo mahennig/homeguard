@@ -5,10 +5,11 @@ updates:
     schedule: { interval: weekly }
     groups:
       actions: { patterns: ["*"] }
-  # gradle: enable together with the first build.gradle.kts (backlog E1-1)
-  # - package-ecosystem: gradle
-  #   directory: /
-  #   schedule: { interval: weekly }
+  - package-ecosystem: gradle
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      quarkus: { patterns: ["io.quarkus*"] }
   - package-ecosystem: docker-compose
     directory: /deploy
     schedule: { interval: weekly }
