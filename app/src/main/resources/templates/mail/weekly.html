@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en"><body style="font-family: system-ui, sans-serif; max-width: 760px">
-<h2>Weekly report, {period}</h2>
+<html lang="en"><body style="font-family: system-ui, sans-serif; font-size: 15px; line-height: 1.5; max-width: 760px">
+<h2 style="font-size: 24px; line-height: 1.25">Weekly report, {period}</h2>
 
-<h3>Open findings ({openCount})</h3>
+<h3 style="font-size: 18px">Open findings ({openCount})</h3>
 {#for group in areas}
-<h4 style="margin-bottom: 4px">{group.area}</h4>
+<h4 style="font-size: 15px; margin-bottom: 4px">{group.area}</h4>
 <ul>
 {#for f in group.findings}
   <li><strong>[{f.severity}]</strong> {f.title} <span style="color: #555">(since {f.firstSeen})</span>
@@ -15,14 +15,14 @@
 <p>None.</p>
 {/for}
 
-<h3>Expected changes ({expected.size})</h3>
+<h3 style="font-size: 18px">Expected changes ({expected.size})</h3>
 {#if expected}
 <ul>{#for f in expected}<li>{f.title}: {f.correlation}</li>{/for}</ul>
 {#else}
 <p>None.</p>
 {/if}
 
-<h3>Failed checks ({failed.size})</h3>
+<h3 style="font-size: 18px">Failed checks ({failed.size})</h3>
 {#if failed}
 <ul>{#for r in failed}<li><code>{r.checkId}</code> on {r.asset}: {r.count} error(s), last {r.lastRun}: {r.lastError}</li>{/for}</ul>
 {#else}
