@@ -20,6 +20,8 @@ dependencies {
     testImplementation(libs.quarkus.junit)
     testImplementation(libs.rest.assured)
     testImplementation(libs.assertj)
+    testImplementation(libs.greenmail)
+    testImplementation(libs.wiremock)
 }
 
 // Quarkus integration tests (*IT) need PostgreSQL: Dev Services (Docker) or QUARKUS_DATASOURCE_JDBC_URL.
