@@ -32,7 +32,7 @@ services:
     networks: [internal, egress]
 
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     mem_limit: 256m
