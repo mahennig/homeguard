@@ -8,8 +8,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Optional;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
-/** A PC agent. Only the SHA-256 hash of its device token is stored. */
+/** A PC agent with its latest report. Only the SHA-256 hash of its device token is stored. */
 @Entity
 @Table(name = "agent_device")
 public class AgentDeviceEntity extends PanacheEntityBase {
@@ -26,4 +29,12 @@ public class AgentDeviceEntity extends PanacheEntityBase {
 
     @Column(name = "last_report_at")
     public Instant lastReportAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "last_report")
+    public String lastReport;
+
+    public static Optional<AgentDeviceEntity> findByName(String name) {
+        return find("name", name).firstResultOptional();
+    }
 }

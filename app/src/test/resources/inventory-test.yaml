@@ -8,9 +8,12 @@ alerts:
       smtp: { host: localhost, port: 3025, starttls: false, username: alerts@example.test, password: "${TEST_SMTP_PASSWORD}" }
       to: you@example.test
 plugins:
-  enabled: [website]
+  enabled: [website, windows-agent]
 sites:
   - id: lab
     lan: 10.0.0.0/24
     trusted: true
     router: { type: unmanaged }
+pcs:
+  - { name: broken, os: windows, agent_token_hash: "${TEST_MISSING_TOKEN_HASH}" }
+  - { name: laptop, os: windows, agent_token_hash: "${TEST_AGENT_TOKEN_HASH}" }

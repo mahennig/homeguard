@@ -81,7 +81,7 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 ## Phase 3 – PC, untrusted networks, dashboard
 
 ### E8 Windows agent
-- **E8-1** Endpoint `POST /api/agent/report` with a device token (stored hashed).
+- **E8-1** Endpoint `POST /api/agent/report` with a device token (stored hashed). *(Done.)*
 - **E8-2** `agent/queries.json` and the PowerShell agent; installation by script including Task Scheduler. *(Draft done, not yet tested on Windows.)*
   AC: the report arrives over Tailscale, also from a site with `trusted: false`.
 - **E8-3** `pc.*` checks as listed in CHECKS.md.

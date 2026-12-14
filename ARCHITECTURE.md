@@ -98,7 +98,7 @@ Baseline       id, checkId, assetId, snapshotId, acceptedAt, acceptedBy(USER|COR
 Finding        id, checkId, assetId, severity, title, details(jsonb), fixHint,
                status(OPEN|ACKNOWLEDGED|EXPECTED|RESOLVED), snapshotHash, firstSeen, lastSeen,
                notifiedAt, resolvedAt
-AgentDevice    id, name, tokenHash, lastReportAt
+AgentDevice    id, name, tokenHash, lastReportAt, lastReport(jsonb)
 ```
 
 - Assets are mirrored from the inventory on startup (key e.g. `website:example.com`); removed ones become inactive.
