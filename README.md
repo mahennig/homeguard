@@ -77,7 +77,7 @@ Channels are plugins: email (SMTP) first, later e.g. Telegram or ntfy.
 | Repo security: CI, CodeQL, Dependabot, gitleaks, Gradle wrapper validation | done; GitHub settings are manual (see below) |
 | Deployment templates (`deploy/`) incl. Caddy for a custom domain | draft, not yet tested on a NAS |
 | Windows agent (`agent/`) | draft, not yet tested on Windows |
-| Hub (Quarkus, Gradle): engine, findings, mail alerts, website/DNS/CT/domain checks, public IP sync | Phase 1 (E1–E4) implemented; PostgreSQL integration tests and app start not yet verified locally |
+| Hub (Quarkus, Gradle): engine, findings, mail alerts, website/DNS/CT/domain checks, public IP sync | Phase 1 (E1–E4) implemented; PostgreSQL integration tests and app start (dev mode) verified locally |
 | Release images (GHCR, amd64/arm64, cosign) | done, runs on tag `v*` |
 
 **Enable once in the repo settings:** secret scanning + push protection, Dependabot alerts, private vulnerability reporting, a branch ruleset for `main`. Locally: `pip install pre-commit && pre-commit install`.
