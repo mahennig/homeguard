@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=./inventory.schema.json
-# homeguard – Beispiel-Inventar
-# Kopieren nach config/inventory.yaml (steht in .gitignore) bzw. ins private Config-Repo.
-# Secrets nur als ${ENV_VAR}-Referenz.
+# homeguard – example inventory
+# Copy to config/inventory.yaml (listed in .gitignore) or into your private config repo.
+# Secrets only as ${ENV_VAR} references.
 
 version: 1
 
@@ -122,9 +122,9 @@ accounts:
   manual_review:
     interval: quarterly
     items:
-      - Registrar
-      - Webhoster
-      - Zweites Mailkonto
+      - Domain registrar
+      - Web host
+      - Secondary email account
 
 canaries:
   count: 4

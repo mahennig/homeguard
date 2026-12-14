@@ -1,18 +1,18 @@
-# Security Policy
+# Security policy
 
-## Schwachstellen melden
+## Reporting a vulnerability
 
-Bitte **keine öffentlichen Issues** für Sicherheitslücken. Nutze stattdessen GitHubs private Meldung: Tab **Security → Report a vulnerability**.
+Please **do not open public issues** for security problems. Use GitHub's private reporting instead: **Security → Report a vulnerability**.
 
-Hilfreich sind: betroffene Version, Schritte zur Reproduktion, erwartete und tatsächliche Auswirkung.
+Helpful details: affected version, steps to reproduce, expected and actual impact.
 
-Du bekommst innerhalb von 7 Tagen eine erste Rückmeldung.
+You will get a first response within 7 days.
 
-## Unterstützte Versionen
+## Supported versions
 
-Sicherheitsfixes gibt es für das jeweils neueste Release.
+Security fixes are provided for the latest release.
 
-## Hinweise für Nutzer
+## Notes for users
 
-- Deine `inventory.yaml`, Secrets, Köder-Details und Watchdog-Läufe gehören in private Repos (siehe CONFIGURATION.md).
-- Pinne das Container-Image auf einen Digest und den Watchdog-Workflow auf einen Tag oder Commit-Hash.
+- Your `inventory.yaml`, secrets, canary details and watchdog runs belong in private repos (see CONFIGURATION.md).
+- Pin the container image to a digest and the watchdog workflow to a tag or commit SHA.

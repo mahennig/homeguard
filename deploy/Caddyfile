@@ -1,5 +1,5 @@
-# Nur für dashboard.mode: vpn-domain (ADR-9).
-# Wildcard-Zertifikat per DNS-01, damit der Subdomain-Name nicht in CT-Logs auftaucht.
+# Only for dashboard.mode: vpn-domain (ADR-9).
+# Wildcard certificate via DNS-01 so the subdomain name does not show up in CT logs.
 {
 	admin off
 	email {$ACME_EMAIL}

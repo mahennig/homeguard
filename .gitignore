@@ -1,5 +1,14 @@
 config/inventory.yaml
 .env
 secrets/
-target/
 data/
+
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/

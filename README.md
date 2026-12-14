@@ -1,101 +1,111 @@
 # homeguard
 
-Self-hosted Security-Hub für private Setups mit mehreren Standorten.
-homeguard prüft zwei Dinge über alle Bereiche hinweg:
+A self-hosted security hub for private setups with more than one location.
+homeguard checks two things across every area:
 
-- **Posture:** Ist alles so gehärtet, wie es sein soll? Jeder Check liefert `PASS` / `WARN` / `FAIL` plus konkrete Fix-Anleitung.
-- **Detect:** Hat sich etwas verändert, das nicht von dir kommt? Snapshot → Vergleich mit akzeptierter Baseline → Finding → Alarm.
+- **Posture:** Is everything hardened the way it should be? Each check returns `PASS` / `WARN` / `FAIL` plus a concrete fix hint.
+- **Detect:** Has something changed that didn't come from you? Snapshot → compare with the accepted baseline → finding → alert.
 
-> Status: Spezifikation, Implementierung folgt. Doku vorerst auf Deutsch, englische Fassung ist geplant.
+> Status: specification and tooling are in place; the hub itself is next (see [Status](#status)).
 
-## Ziele
+## Goals
 
-1. **Ein Ort für alles:** NAS, Netzwerk, PCs, Websites und Online-Accounts in einem Report.
-2. **Alarm nur bei Relevanz:** Kritisches sofort, alles andere gebündelt im Tagesdigest bzw. Wochenreport.
-3. **Read-only by design:** homeguard ändert nichts an Zielsystemen. Wer den Hub kompromittiert, erbeutet nur Lese-Tokens.
-4. **Überlebt die Kompromittierung des Hosts:** Ein externer Watchdog und ein Heartbeat erkennen, wenn der Hub ausfällt oder manipuliert wird.
-5. **Konfigurierbar statt hart verdrahtet:** Das eigene Setup steckt komplett in einer privaten `inventory.yaml`. Plugins und Checks lassen sich einzeln aktivieren, Severity und Zeitplan überschreiben.
+1. **One place for everything:** NAS, network, PCs, websites and online accounts in one report.
+2. **Alert only when it matters:** critical findings right away, everything else in a daily digest or weekly report.
+3. **Read-only by design:** homeguard never changes target systems. Whoever compromises the hub only gets read tokens.
+4. **Survives a compromised host:** an external watchdog and a heartbeat notice when the hub goes down or is tampered with.
+5. **Configurable, not hard-wired:** your setup lives entirely in a private `inventory.yaml`. Plugins and checks can be switched on and off; severity and schedules can be overridden.
 
-## Nicht-Ziele
+## Non-goals
 
-- Kein EDR, IDS oder Virenscanner. homeguard prüft, ob die vorhandenen Schutzmechanismen aktiv sind.
-- Kein automatisches Beheben. Fixes macht immer ein Mensch, mit der Anleitung aus dem Finding.
-- Kein Ersatz für Backups.
+- Not an EDR, IDS or antivirus. homeguard checks that the protection you already have is switched on.
+- No automatic remediation. A human applies every fix, using the hint in the finding.
+- Not a replacement for backups.
 
-## Unterstützte Assets
+## Supported assets
 
-| Bereich | Plugin | Quelle |
+| Area | Plugin | Source |
 |---|---|---|
-| NAS | Synology DSM | Syslog, LAN-Exposure-Scan, Checklisten (ohne Admin-Zugangsdaten) |
-| Netzwerk | FRITZ!Box, nicht verwaltete Router | TR-064-API bzw. ARP-Daten vom PC-Agent |
-| VPN / Overlay | Tailscale | Tailscale API |
-| PCs | Windows (weitere über osquery möglich) | osquery-Agent |
-| Websites | beliebige HTTPS-Sites, statisch oder GitHub Pages, optional hinter Cloudflare | HTTPS, DNS, RDAP, Certificate-Transparency-Logs |
-| Accounts | GitHub, Cloudflare, Have I Been Pwned, manuelle Checklisten für alles ohne API | jeweilige APIs |
+| NAS | Synology DSM | Syslog, LAN exposure scan, checklists (no admin credentials) |
+| Network | FRITZ!Box, unmanaged routers | TR-064 API, or ARP data from the PC agent |
+| VPN / overlay | Tailscale | Tailscale API |
+| PCs | Windows (others possible via osquery) | osquery agent |
+| Websites | any HTTPS site, static or GitHub Pages, optionally behind Cloudflare | HTTPS, DNS, RDAP, Certificate Transparency logs |
+| Accounts | GitHub, Cloudflare, Have I Been Pwned, manual checklists for everything without an API | the respective APIs |
 
-## Komponenten
+## Components
 
-| Komponente | Läuft auf | Aufgabe |
+| Component | Runs on | Job |
 |---|---|---|
-| **Hub** | NAS oder Homeserver (Container) | Scheduler, Checks, Baseline/Diff, Findings, Alarme, Dashboard (nur im VPN) |
-| **Watchdog** | GitHub Actions in einem **privaten** Repo | Blick von außen: Portscan des Heimanschlusses, Website-Checks, unabhängig vom Hub |
-| **PC-Agent** | Windows (Aufgabenplanung) | osquery-Abfragen → Report an den Hub über das VPN |
-| **Heartbeat** | healthchecks.io o. ä. | Alarm, wenn der Hub sich nicht mehr meldet |
-| **Köder** | NAS, PC, Repos | Canary-Tokens, die direkt alarmieren, ganz ohne Hub |
+| **Hub** | NAS or home server (container) | scheduler, checks, baseline/diff, findings, alerts, dashboard (VPN only) |
+| **Watchdog** | GitHub Actions in a **private** repo | outside-in view: port scan of the home connection, website checks, independent of the hub |
+| **PC agent** | Windows (Task Scheduler) | osquery queries → report to the hub over the VPN |
+| **Heartbeat** | healthchecks.io or similar | alert when the hub stops reporting |
+| **Canaries** | NAS, PC, repos | canary tokens that alert directly, without the hub |
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md)
 
-## Alarmierung
+## Alerting
 
-| Severity | Zustellung | Beispiele |
+| Severity | Delivery | Examples |
 |---|---|---|
-| `CRITICAL` | sofort | offener Port am Heimanschluss, neues VPN-Gerät, neuer NAS-Admin, Website-Inhalt ohne Deploy geändert |
-| `HIGH` | Tagesdigest | neues Zertifikat in CT-Logs, unbekanntes Gerät im LAN, Treffer in einem Datenleck, Festplattenverschlüsselung aus |
-| `MEDIUM` / `LOW` | Wochenreport | fehlende Security-Header, Firmware-Update verfügbar, Token läuft bald ab |
+| `CRITICAL` | immediately | open port on the home connection, new VPN device, new NAS admin, website content changed without a deploy |
+| `HIGH` | daily digest | new certificate in CT logs, unknown device on the LAN, address found in a breach, disk encryption off |
+| `MEDIUM` / `LOW` | weekly report | missing security headers, firmware update available, token about to expire |
 
-Kanäle sind Plugins: zuerst Mail (SMTP), später z. B. Telegram oder ntfy.
+Channels are plugins: email (SMTP) first, later e.g. Telegram or ntfy.
 
-## Dokumente
+## Documents
 
-| Datei | Inhalt |
+| File | Contents |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Komponenten, Datenmodell, Plugin-Interface, Entscheidungen (ADRs), Absicherung des Hubs selbst |
-| [CONFIGURATION.md](CONFIGURATION.md) | Aufbau der `inventory.yaml`, Overrides, Secrets, öffentliche vs. private Repos |
-| [CHECKS.md](CHECKS.md) | Katalog aller Checks mit ID, Typ, Quelle, Severity, Phase |
-| [HARDENING.md](HARDENING.md) | Generische Härtungs-Checkliste, die vor dem Monitoring steht |
-| [BACKLOG.md](BACKLOG.md) | Epics und Stories mit Akzeptanzkriterien |
-| [SECURITY.md](SECURITY.md) | Schwachstellen melden |
-| [config/inventory.example.yaml](config/inventory.example.yaml) | Beispiel-Inventar |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | components, data model, plugin interface, decisions (ADRs), protecting the hub itself |
+| [CONFIGURATION.md](CONFIGURATION.md) | structure of `inventory.yaml`, overrides, secrets, public vs. private repos |
+| [CHECKS.md](CHECKS.md) | catalog of all checks with ID, type, source, severity, phase |
+| [HARDENING.md](HARDENING.md) | generic hardening checklist that comes before monitoring |
+| [BACKLOG.md](BACKLOG.md) | epics and stories with acceptance criteria |
+| [SECURITY.md](SECURITY.md) | how to report vulnerabilities |
+| [config/inventory.example.yaml](config/inventory.example.yaml) | example inventory |
 
-## Stand
+## Status
 
-| Bereich | Status |
+| Area | Status |
 |---|---|
-| Spezifikation (Architektur, Checks, Konfiguration, Backlog) | fertig |
-| Inventar-Schema + Validator (`config/inventory.schema.json`, `tools/validate_inventory.py`) | fertig, in CI |
-| Watchdog als wiederverwendbarer Workflow (Portscan, TLS, HTTPS) | fertig, Content-Hash folgt |
-| Repo-Absicherung: CI, CodeQL, Dependabot, gitleaks | fertig; GitHub-Einstellungen manuell (siehe unten) |
-| Deployment-Vorlagen (`deploy/`) inkl. Caddy für eigene Domain | Entwurf, noch nicht auf einem NAS getestet |
-| Windows-Agent (`agent/`) | Entwurf, noch nicht auf Windows getestet |
-| Hub (Quarkus) | offen, nächster Schritt: Backlog E1 |
+| Specification (architecture, checks, configuration, backlog) | done |
+| Inventory schema + validator (`config/inventory.schema.json`, `tools/validate_inventory.py`) | done, runs in CI |
+| Watchdog as a reusable workflow (port scan, TLS, HTTPS) | done; content hashing to follow |
+| Repo security: CI, CodeQL, Dependabot, gitleaks, Gradle wrapper validation | done; GitHub settings are manual (see below) |
+| Deployment templates (`deploy/`) incl. Caddy for a custom domain | draft, not yet tested on a NAS |
+| Windows agent (`agent/`) | draft, not yet tested on Windows |
+| Hub (Quarkus, Gradle) | open, next step: backlog E1 |
 
-**Einmalig in den Repo-Einstellungen aktivieren:** Secret Scanning + Push Protection, Dependabot Alerts, Private Vulnerability Reporting, Branch-Ruleset für `main`. Lokal: `pip install pre-commit && pre-commit install`.
+**Enable once in the repo settings:** secret scanning + push protection, Dependabot alerts, private vulnerability reporting, a branch ruleset for `main`. Locally: `pip install pre-commit && pre-commit install`.
 
-## Repo-Struktur
+## Build
+
+The hub is a Gradle multi-project build (Kotlin DSL, version catalog in `gradle/libs.versions.toml`). Once the code exists:
+
+```bash
+./gradlew build          # compile, test (Testcontainers), checks
+```
+
+The Gradle wrapper is committed and validated in CI.
+
+## Repository layout
 
 ```
-.github/workflows/   ci.yml, codeql.yml, watchdog.yml (wiederverwendbar)
-agent/               Windows-Agent: install.ps1, homeguard-agent.ps1, queries.json
+.github/workflows/   ci.yml, codeql.yml, watchdog.yml (reusable)
+agent/               Windows agent: install.ps1, homeguard-agent.ps1, queries.json
 config/              inventory.schema.json, inventory.example.yaml
 deploy/              compose.yaml, Caddyfile, Dockerfile.caddy, .env.example
-examples/            watchdog-caller.yml für dein privates Watchdog-Repo
+examples/            watchdog-caller.yml for your private watchdog repo
 tools/               validate_inventory.py
 ```
 
-## Wichtig: Was nicht in dieses Repo gehört
+## Important: what does not belong in this repo
 
-Deine `inventory.yaml`, Secrets, Namen und Orte deiner Köder sowie Watchdog-Läufe gegen deine eigene IP gehören in **private** Repos. Actions-Logs öffentlicher Repos sind öffentlich. Siehe [CONFIGURATION.md](CONFIGURATION.md#öffentlich-vs-privat).
+Your `inventory.yaml`, secrets, the names and locations of your canaries, and watchdog runs against your own IP belong in **private** repos. Actions logs of public repos are public. See [CONFIGURATION.md](CONFIGURATION.md#public-vs-private).
 
-## Lizenz
+## License
 
 Apache License 2.0

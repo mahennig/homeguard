@@ -1,92 +1,93 @@
-# Architektur
+# Architecture
 
-## Überblick
+## Overview
 
 ```mermaid
 flowchart LR
-  subgraph HOME["Standort A – vertrauenswürdig"]
-    NAS["NAS<br/>Container-Host"]
-    HUB["homeguard Hub<br/>Quarkus + PostgreSQL"]
-    FB["Router<br/>z. B. FRITZ!Box"]
+  subgraph HOME["Site A – trusted"]
+    NAS["NAS<br/>container host"]
+    HUB["homeguard hub<br/>Quarkus + PostgreSQL"]
+    FB["Router<br/>e.g. FRITZ!Box"]
     NAS --- HUB
   end
 
-  subgraph AWAY["Standort B – nicht vertrauenswürdig"]
-    PC["PC<br/>osquery + Agent"]
+  subgraph AWAY["Site B – untrusted"]
+    PC["PC<br/>osquery + agent"]
   end
 
-  subgraph EXT["Extern"]
-    WD["Watchdog<br/>GitHub Actions (privat)"]
-    HC["Heartbeat-Dienst"]
-    CT["Canary-Tokens"]
+  subgraph EXT["External"]
+    WD["Watchdog<br/>GitHub Actions (private)"]
+    HC["Heartbeat service"]
+    CT["Canary tokens"]
     APIs["GitHub · Cloudflare · Tailscale<br/>HIBP · crt.sh · RDAP · DNS"]
     WEB["Websites"]
-    MAIL["Haupt-Postfach"]
+    MAIL["Main inbox"]
   end
 
-  PC -- "Report über VPN" --> HUB
+  PC -- "report over VPN" --> HUB
   HUB -- "TR-064" --> FB
-  NAS -- "Syslog" --> HUB
-  HUB -- "read-only Tokens" --> APIs
+  NAS -- "syslog" --> HUB
+  HUB -- "read-only tokens" --> APIs
   HUB -- "HTTPS" --> WEB
-  HUB -- "Heartbeat alle 15 min" --> HC
-  HUB -- "SMTP (Alarm-Konto)" --> MAIL
-  WD -- "Portscan Heim-IP, Website-Checks" --> HOME
-  WD -- "Workflow-Fehler → Mail" --> MAIL
-  HC -- "Heartbeat fehlt → Mail" --> MAIL
-  CT -- "Köder ausgelöst → Mail" --> MAIL
+  HUB -- "heartbeat every 15 min" --> HC
+  HUB -- "SMTP (alert account)" --> MAIL
+  WD -- "port scan of home IP, website checks" --> HOME
+  WD -- "workflow failure → email" --> MAIL
+  HC -- "missing heartbeat → email" --> MAIL
+  CT -- "canary triggered → email" --> MAIL
 ```
 
-Drei Wege führen ins Postfach, und zwei davon (Heartbeat, Canary) funktionieren auch dann, wenn der Host des Hubs kompromittiert oder offline ist. Der Watchdog prüft von außen, was der Hub von innen nicht sehen kann.
+Three paths lead to the inbox, and two of them (heartbeat, canary) keep working even when the hub's host is compromised or offline. The watchdog checks from outside what the hub cannot see from inside.
 
-## Komponenten
+## Components
 
 ### 1. Hub
 
 - **Stack:** Java 21, Quarkus (REST, REST Client, Scheduler, Hibernate ORM Panache, Flyway, Mailer, Qute, SmallRye Health), PostgreSQL.
-- **Bibliotheken:** dnsjava (DNS), jsoup (HTML/Script-Quellen), nmap-Binary im Image für Scans im LAN.
-- **Image:** Multi-Arch (`amd64`, `arm64`), veröffentlicht auf GHCR mit versionierten Releases.
-- **RAM-Budget:** max. 512 MB für den Hub. Bei Engpass: Quarkus Native Image.
-- **UI:** Qute-Dashboard, gebunden an `127.0.0.1`, nach außen nur über das VPN. Kein Port am Router.
-  - Standard: `tailscale serve` unter `<nas>.<tailnet>.ts.net`.
-  - Optional eigene Domain (ADR-9): Reverse-Proxy (Caddy) im Compose-Projekt, lauscht nur auf der VPN-IP, Zertifikat per DNS-01 über die DNS-API, z. B. `homeguard.example.com` → A-Record auf `100.x.y.z`, DNS-only.
-  - Optional öffentlich (Opt-in): Tunnel nach außen (z. B. Cloudflare Tunnel) plus Zugangsschutz (z. B. Cloudflare Access mit Passkey), zusätzlich eigener Dashboard-Login. Schreibende Aktionen im Dashboard sind dann nur über die VPN-IP möglich.
+- **Build:** Gradle multi-project (Kotlin DSL): `core`, `plugins:*`, `app`. All versions in `gradle/libs.versions.toml`; the wrapper is committed and validated in CI.
+- **Libraries:** dnsjava (DNS), jsoup (HTML and script sources), an nmap binary in the image for LAN scans.
+- **Image:** multi-arch (`amd64`, `arm64`), built with Quarkus' Jib container-image extension, published to GHCR with versioned releases.
+- **Memory budget:** at most 512 MB for the hub. If that is too tight: Quarkus native image.
+- **UI:** Qute dashboard bound to `127.0.0.1`, exposed only over the VPN. No port on the router.
+  - Default: `tailscale serve` at `<nas>.<tailnet>.ts.net`.
+  - Optional custom domain (ADR-9): reverse proxy (Caddy) in the compose project, reachable only through the VPN, certificate via DNS-01, e.g. `homeguard.example.com` → A record pointing to `100.x.y.z`, DNS only.
+  - Optional public access (opt-in): outbound tunnel (e.g. Cloudflare Tunnel) plus an access gate (e.g. Cloudflare Access with a passkey) and the dashboard's own login. Write actions in the dashboard then only work from the VPN.
 
 ### 2. Watchdog (GitHub Actions)
 
-- Dieses Repo stellt einen **wiederverwendbaren Workflow** bereit (`.github/workflows/watchdog.yml`, `on: workflow_call`).
-- Jeder Nutzer ruft ihn aus einem **eigenen privaten Repo** per Cron auf. Grund: Actions-Logs öffentlicher Repos sind öffentlich und würden IP und Scan-Ergebnisse preisgeben.
-- **Portscan Heimanschluss:** nmap Top-1000 TCP gegen die aktuelle öffentliche IPv4. Empfohlener Soll-Zustand: **kein offener Port** (ein Overlay-VPN wie Tailscale braucht keine Portfreigabe). Abweichung → Workflow schlägt fehl → GitHub mailt.
-- **Öffentliche IP:** Der Hub liest sie vom Router und schreibt sie in die Repo-Variable `HOME_PUBLIC_IP` des privaten Watchdog-Repos. Einziger schreibender Token im System (ADR-1).
-- **IPv6:** GitHub-Runner scannen kein IPv6 zuverlässig. IPv6-Freigaben prüft deshalb der Hub direkt am Router (`net.fritz.ipv6-exposure`).
-- **Redundante Website-Checks:** TLS-Ablauf und Content-Hash, unabhängig vom Hub.
-- **Optional:** Über die Tailscale-GitHub-Action mit ephemeral Key ins VPN, Ergebnisse an den Hub melden und `/q/health` prüfen.
+- This repo provides a **reusable workflow** (`.github/workflows/watchdog.yml`, `on: workflow_call`).
+- Each user calls it on a schedule from **their own private repo**. Reason: Actions logs of public repos are public and would expose the IP and scan results.
+- **Port scan of the home connection:** nmap top 1000 TCP ports against the current public IPv4. Recommended target state: **no open port** (an overlay VPN such as Tailscale needs no port forwarding). Any deviation → the workflow fails → GitHub sends an email.
+- **Public IP:** the hub reads it from the router and writes it to the repo variable `HOME_PUBLIC_IP` in the private watchdog repo. This is the only write token in the system (ADR-1).
+- **IPv6:** GitHub runners can't reliably scan IPv6. The hub therefore checks IPv6 port openings directly on the router (`net.fritz.ipv6-exposure`).
+- **Redundant website checks:** TLS expiry, HTTPS status and redirect; content hashing to follow. Independent of the hub.
+- **Optional:** join the VPN with the Tailscale GitHub Action and an ephemeral key, report results to the hub and check its `/q/health`.
 
-### 3. PC-Agent
+### 3. PC agent
 
-- osquery installiert, Agent ist ein PowerShell-Skript in der Windows-Aufgabenplanung, alle 6 Stunden und bei Anmeldung.
-- Führt die Abfragen aus `agent/queries.json` mit `osqueryi --json` aus und sendet sie per HTTPS über das VPN an `/api/agent/report`. Installation: `agent/install.ps1`.
-- Authentifizierung: zufälliges Geräte-Token pro Rechner, per DPAPI (LocalMachine) verschlüsselt in `%ProgramData%\homeguard`, Ordner nur für SYSTEM und Administratoren lesbar; der Hub kennt nur den SHA-256-Hash.
-- PC offline (Reise): kein Alarm, solange der letzte Report jünger als die konfigurierte Frist ist (Default 7 Tage).
-- Später: osquerys eingebauter TLS-Logger, der Hub implementiert dann Enroll-, Config- und Log-Endpunkte.
+- osquery is installed; the agent is a PowerShell script in Windows Task Scheduler, running every 6 hours and at logon.
+- It runs the queries in `agent/queries.json` with `osqueryi --json` and sends them over HTTPS through the VPN to `/api/agent/report`. Installation: `agent/install.ps1`.
+- Authentication: a random device token per PC, encrypted with DPAPI (LocalMachine) in `%ProgramData%\homeguard`, folder readable only by SYSTEM and Administrators; the hub only knows its SHA-256 hash.
+- PC offline (travel): no alert as long as the last report is younger than the configured limit (default 7 days).
+- Later: osquery's built-in TLS logger, with the hub implementing the enroll, config and log endpoints.
 
 ### 4. Heartbeat
 
-Der Hub pingt alle 15 Minuten einen externen Heartbeat-Dienst (z. B. healthchecks.io). Bleibt der Ping aus, alarmiert der Dienst. So fällt ein stillgelegter oder manipulierter Hub auf.
+The hub pings an external heartbeat service (e.g. healthchecks.io) every 15 minutes. If the ping stops, the service raises an alert. That way a stopped or tampered hub gets noticed.
 
-### 5. Köder (Canary-Tokens)
+### 5. Canaries
 
-Empfohlen sind Canary-Tokens (z. B. von canarytokens.org), die **direkt** an dein Postfach alarmieren, ohne den Hub:
+Canary tokens (e.g. from canarytokens.org) that alert your inbox **directly**, without the hub, are recommended:
 
-| Köder-Typ | Typischer Ort | Löst aus bei |
+| Canary type | Typical location | Triggers on |
 |---|---|---|
-| Office-Dokument | NAS-Freigabe, Dokumente-Ordner | Öffnen der Datei |
-| Cloud-Zugangsschlüssel | privates Repo, Backup-Ordner | Nutzung des Schlüssels |
-| DNS-Token in Textdatei | Entwickler-Ordner | Auflösen des Hostnamens |
+| Office document | NAS share, documents folder | opening the file |
+| Cloud access key | private repo, backup folder | use of the key |
+| DNS token in a text file | developer folder | resolving the hostname |
 
-**Namen und Orte deiner Köder gehören nie in ein öffentliches Repo.** Im Inventar steht nur, wie viele Köder existieren und wann sie zuletzt getestet wurden.
+**Never put the names and locations of your canaries in a public repo.** The inventory only records how many canaries exist and when they were last tested.
 
-## Datenmodell
+## Data model
 
 ```
 Asset          id, area, type, name, attributes(jsonb)
@@ -99,21 +100,21 @@ Finding        id, checkId, assetId, severity, title, details(jsonb), fixHint,
 AgentDevice    id, name, tokenHash, lastReportAt
 ```
 
-## Plugin-Interface
+## Plugin interface
 
 ```java
 public interface Check {
-    String id();                 // z. B. "web.tls.expiry"
+    String id();                 // e.g. "web.tls.expiry"
     Area area();                 // NAS, NETWORK, PC, WEBSITE, ACCOUNT
-    Kind kind();                 // POSTURE oder DETECT
-    String defaultSchedule();    // Cron-Ausdruck, im Inventar überschreibbar
-    Severity defaultSeverity();  // im Inventar überschreibbar
+    Kind kind();                 // POSTURE or DETECT
+    String defaultSchedule();    // cron expression, can be overridden in the inventory
+    Severity defaultSeverity();  // can be overridden in the inventory
     boolean appliesTo(Asset asset);
     CheckOutcome run(Asset asset, CheckContext ctx);
 }
 
 public interface AlertChannel {
-    String type();               // "mail", später "telegram", "ntfy"
+    String type();               // "mail", later "telegram", "ntfy"
     void send(Alert alert);
 }
 
@@ -121,72 +122,73 @@ public interface AlertChannel {
 // DETECT  → CheckOutcome.snapshot(normalizedJson)
 ```
 
-- Ein Plugin ist ein Maven-Modul mit `@ApplicationScoped`-Beans, die `Check` oder `AlertChannel` implementieren.
-- Plugins und einzelne Checks werden über das Inventar aktiviert (siehe [CONFIGURATION.md](CONFIGURATION.md)).
-- `CheckContext` liefert HTTP-Client, die im Inventar referenzierten Secrets, Clock und Logger.
-- Snapshots werden **normalisiert** (sortiert, volatile Felder entfernt), damit der Diff nur echte Änderungen zeigt.
+- A plugin is a Gradle subproject (`plugins:<name>`) with `@ApplicationScoped` beans implementing `Check` or `AlertChannel`.
+- Plugins and individual checks are enabled through the inventory (see [CONFIGURATION.md](CONFIGURATION.md)).
+- `CheckContext` provides an HTTP client, the secrets referenced in the inventory, a clock and a logger.
+- Snapshots are **normalized** (sorted, volatile fields removed) so that diffs only show real changes.
 
-## Baseline, Diff und Change-Korrelation
+## Baseline, diff and change correlation
 
-1. Erster Lauf eines DETECT-Checks: Snapshot wird Baseline, kein Finding.
-2. Folgeläufe: Hash gleich → nichts. Hash anders → strukturierter JSON-Diff → Finding.
-3. **Korrelation vor dem Alarm**, damit eigene Änderungen nicht nerven:
-   - Website-Inhalt geändert und im verknüpften Repo lief kurz vorher ein Deploy-Workflow erfolgreich → `EXPECTED`, Baseline wird automatisch übernommen.
-   - DNS geändert und das Cloudflare-Audit-Log zeigt eine Änderung durch den eigenen Account → `EXPECTED`.
-   - Ohne Korrelationsquelle (z. B. manueller FTP-Upload) → Finding mit Link „Erwartet, Baseline übernehmen“, der nur im VPN funktioniert.
-4. Ein offenes Finding wird nicht erneut gemeldet; bei Wiederholung zählt nur `lastSeen` hoch.
+1. First run of a DETECT check: the snapshot becomes the baseline, no finding.
+2. Later runs: same hash → nothing. Different hash → structured JSON diff → finding.
+3. **Correlation before alerting**, so your own changes don't cause noise:
+   - Website content changed and a deploy workflow succeeded in the linked repo shortly before → `EXPECTED`, the baseline is accepted automatically.
+   - DNS changed and the Cloudflare audit log shows a change by your own account → `EXPECTED`.
+   - No correlation source (e.g. manual FTP upload) → finding with an "Expected, accept baseline" link that only works over the VPN.
+4. An open finding is not reported again; repeats only update `lastSeen`.
 
-## Architektur-Entscheidungen (ADRs)
+## Architecture decisions (ADRs)
 
-| # | Entscheidung | Begründung |
+| # | Decision | Reason |
 |---|---|---|
-| ADR-1 | **Read-only gegenüber allen Zielsystemen.** Einzige Ausnahme: der Token, der `HOME_PUBLIC_IP` im privaten Watchdog-Repo setzt (nur „Variables: write“ auf genau dieses Repo). | Ein kompromittierter Hub darf nichts verändern können. |
-| ADR-2 | **Keine NAS-Admin-Zugangsdaten im Hub.** NAS-Posture kommt aus Syslog, LAN-Exposure-Scan und einer Quartals-Checkliste. | DSM kennt keinen echten Read-only-Admin; Admin-Credentials auf dem überwachten System wären der Generalschlüssel. |
-| ADR-3 | **Externer Watchdog außerhalb des Hosts.** | Der Hub kann sich nicht von außen sehen und kann bei Kompromittierung lügen. |
-| ADR-4 | **Website-Integrität über öffentliches HTTPS, nicht über Hoster-Zugänge.** | Keine FTP-/Hoster-Zugangsdaten im Hub. Geprüft wird, was Besucher wirklich bekommen. |
-| ADR-5 | **Eigenes Absender-Konto für Alarme.** | Das Haupt-Postfach ist der wertvollste Account; seine Zugangsdaten liegen nie auf dem Hub. |
-| ADR-6 | **Kein Auto-Fix.** | Fixes mit Schreibrechten widersprechen ADR-1; Fehlalarme dürfen nie etwas kaputt machen. |
-| ADR-7 | **Code öffentlich, Konfiguration privat.** Öffentliches `homeguard`, privates Config-Repo, privates Watchdog-Repo. | Das Projekt ist teilbar, ohne das eigene Netz offenzulegen. |
-| ADR-8 | **Standorte haben ein Vertrauenslevel.** LANs mit `trusted: false` gelten als feindlich. | Fremde oder Provider-Router ohne Kontrolle; Geräte verlassen sich dort nur auf VPN und Host-Firewall. |
-| ADR-9 | **Eigene Domain fürs Dashboard nur VPN-intern.** DNS-Record auf die VPN-IP (z. B. Tailscale `100.x`), Zertifikat per DNS-01-Challenge als **Wildcard**. Öffentlicher Zugriff (Tunnel + Zugangsschutz) nur als Opt-in, Aktionen bleiben VPN-only. | Das Dashboard listet alle Schwachstellen und ist das wertvollste Ziel. Wildcard verhindert, dass der Subdomain-Name in CT-Logs auftaucht. |
+| ADR-1 | **Read-only towards all target systems.** Only exception: the token that sets `HOME_PUBLIC_IP` in the private watchdog repo ("Variables: write" on that one repo only). | A compromised hub must not be able to change anything. |
+| ADR-2 | **No NAS admin credentials in the hub.** NAS posture comes from syslog, a LAN exposure scan and a quarterly checklist. | DSM has no true read-only admin; admin credentials on the monitored system would be a master key. |
+| ADR-3 | **External watchdog outside the host.** | The hub can't see itself from outside and can lie once compromised. |
+| ADR-4 | **Website integrity via public HTTPS, not via hosting credentials.** | No FTP or hosting credentials in the hub. It checks what visitors actually get. |
+| ADR-5 | **Separate sender account for alerts.** | The main inbox is the most valuable account; its credentials never sit on the hub. |
+| ADR-6 | **No auto-fix.** | Fixes need write access, which contradicts ADR-1; false alarms must never break anything. |
+| ADR-7 | **Public code, private configuration.** Public `homeguard`, private config repo, private watchdog repo. | The project can be shared without exposing your own network. |
+| ADR-8 | **Sites have a trust level.** LANs with `trusted: false` are treated as hostile. | Third-party or ISP routers are out of your control; devices there rely only on the VPN and the host firewall. |
+| ADR-9 | **Custom dashboard domain is VPN-only.** DNS record points to the VPN IP (e.g. Tailscale `100.x`), certificate via DNS-01 challenge as a **wildcard**. Public access (tunnel + access gate) only as an opt-in; actions stay VPN-only. | The dashboard lists every weakness and is the most valuable target. A wildcard keeps the subdomain name out of CT logs. |
 
-## Absicherung des Hubs selbst
+## Protecting the hub itself
 
-| Risiko | Maßnahme |
+| Risk | Measure |
 |---|---|
-| Container-Ausbruch | Nicht-Root-User, `read_only: true`, `cap_drop: [ALL]` (nmap läuft als TCP-Connect-Scan `-sT`, braucht keine Raw-Sockets), `no-new-privileges`, **kein** Docker-Socket |
-| Token-Diebstahl | Alle Tokens read-only, mit Ablaufdatum, nur als Docker-Secrets bzw. `.env` mit Rechten `600` |
-| Zugriff aufs Dashboard | Nur über VPN, zusätzlich VPN-ACL: nur eigene Geräte |
-| Manipulierte Ergebnisse | Watchdog und Heartbeat sind unabhängig; Canary-Alarme laufen am Hub vorbei |
-| Datenverlust | Datenbank-Volume im regelmäßigen Backup |
-| Supply Chain | Dependabot, CodeQL, signierte Releases, Image-Digest in `compose.yaml` pinnen |
+| Container escape | non-root user, `read_only: true`, `cap_drop: [ALL]` (nmap runs as a TCP connect scan `-sT` and needs no raw sockets), `no-new-privileges`, **no** Docker socket |
+| Token theft | all tokens read-only and with an expiry date, only as Docker secrets or in `.env` with mode `600` |
+| Dashboard access | VPN only, plus a VPN ACL: your own devices only |
+| Manipulated results | watchdog and heartbeat are independent; canary alerts bypass the hub |
+| Data loss | database volume in the regular backup |
+| Supply chain | Dependabot, CodeQL, Gradle wrapper validation, signed releases, image digest pinned in `compose.yaml` |
 
-### Token-Übersicht (Least Privilege)
+### Tokens (least privilege)
 
-| Dienst | Token | Rechte |
+| Service | Token | Permissions |
 |---|---|---|
-| GitHub | Fine-grained PAT | Read-only: Administration, Metadata, Actions, Secrets (nur Namen) auf die eigenen Repos |
-| GitHub (Watchdog) | Fine-grained PAT | Variables: write, nur das private Watchdog-Repo |
-| Cloudflare | API-Token | Zone: Read, DNS: Read, Audit Logs: Read, nur eigene Zonen |
-| Tailscale | OAuth-Client | `devices:read`, `policy_file:read` |
-| HIBP | API-Key | kostenpflichtiges Abo |
-| FRITZ!Box | Eigener Benutzer | nur für TR-064, kein Zugang aus dem Internet |
-| SMTP | App-Passwort | Alarm-Konto, nur Versand |
+| GitHub | fine-grained PAT | read-only: Administration, Metadata, Actions, Secrets (names only) on your repos |
+| GitHub (watchdog) | fine-grained PAT | Variables: write, private watchdog repo only |
+| Cloudflare | API token | Zone: Read, DNS: Read, Audit Logs: Read, your zones only |
+| Cloudflare (optional, ADR-9) | API token for Caddy | DNS: Edit, one zone only; belongs to the reverse proxy, not the hub |
+| Tailscale | OAuth client | `devices:read`, `policy_file:read` |
+| HIBP | API key | paid subscription |
+| FRITZ!Box | dedicated user | TR-064 only, no access from the internet |
+| SMTP | app password | alert account, sending only |
 
-## Deployment (Beispiel Synology)
+## Deployment (Synology example)
 
 ```
 /volume1/docker/homeguard/
-├── compose.yaml        # hub + postgres, Image aus GHCR
-├── .env                # Secrets, Rechte 600
-├── config/inventory.yaml   # aus dem privaten Config-Repo
+├── compose.yaml            # hub + postgres (+ optional caddy), image from GHCR
+├── .env                    # secrets, mode 600
+├── config/inventory.yaml   # from the private config repo
 └── data/postgres/
 ```
 
-- Container-Manager-Projekt aus `compose.yaml`.
-- Eigener DSM-User `homeguard` ohne Admin-Rechte, nur Zugriff auf diesen Ordner.
-- Log Center → Log-Versand an `127.0.0.1:5514/TCP` (Syslog-Empfänger im Hub).
-- Dashboard nur im Tailnet veröffentlichen:
-  - Standard: `tailscale serve --bg http://127.0.0.1:8080` → `https://<nas>.<tailnet>.ts.net`
-  - Eigene Domain (ADR-9): `docker compose --profile vpn-domain up -d`, dann `tailscale serve --bg --tcp 443 tcp://127.0.0.1:8443`; Caddy terminiert TLS mit dem Wildcard-Zertifikat. Syntax je nach Tailscale-Version prüfen.
-- Vorlagen: `deploy/compose.yaml`, `deploy/Caddyfile`, `deploy/Dockerfile.caddy`, `deploy/.env.example`.
+- Create a Container Manager project from `compose.yaml`.
+- Dedicated DSM user `homeguard` without admin rights, with access to this folder only.
+- Log Center → log sending to `127.0.0.1:5514/TCP` (the hub's syslog receiver).
+- Expose the dashboard only inside the tailnet:
+  - Default: `tailscale serve --bg http://127.0.0.1:8080` → `https://<nas>.<tailnet>.ts.net`
+  - Custom domain (ADR-9): `docker compose --profile vpn-domain up -d`, then `tailscale serve --bg --tcp 443 tcp://127.0.0.1:8443`; Caddy terminates TLS with the wildcard certificate. Check the syntax for your Tailscale version.
+- Templates: `deploy/compose.yaml`, `deploy/Caddyfile`, `deploy/Dockerfile.caddy`, `deploy/.env.example`.

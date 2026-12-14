@@ -1,41 +1,41 @@
-# Konfiguration
+# Configuration
 
-Alles, was ein konkretes Setup ausmacht, steht in **einer** Datei: `config/inventory.yaml`. Der Code enthält keine Annahmen über deine Geräte, Domains oder Accounts.
+Everything that makes up a specific setup lives in **one** file: `config/inventory.yaml`. The code makes no assumptions about your devices, domains or accounts.
 
-## Grundprinzipien
+## Principles
 
-- **Ein Inventar, validiert per Schema.** `config/inventory.schema.json` beschreibt jedes Feld. Beim Start prüft der Hub das Inventar und bricht bei Fehlern mit verständlicher Meldung ab. Mit der Zeile `# yaml-language-server: $schema=./inventory.schema.json` bekommst du Autovervollständigung in VS Code oder IntelliJ.
-- **Secrets nur als Referenz.** Werte wie `${SMTP_PASSWORD}` werden zur Laufzeit aus Umgebungsvariablen bzw. Docker-Secrets gelesen. Klartext-Secrets im Inventar lehnt der Validator ab.
-- **Alles schaltbar.** Plugins, einzelne Checks, Severity, Zeitpläne und Alarm-Routing lassen sich überschreiben.
+- **One inventory, validated by a schema.** `config/inventory.schema.json` describes every field. The hub validates the inventory on startup and stops with a clear message if something is wrong. You can run the same check yourself: `python tools/validate_inventory.py config/inventory.yaml`. With the line `# yaml-language-server: $schema=./inventory.schema.json` you get autocompletion in VS Code or IntelliJ.
+- **Secrets only as references.** Values like `${SMTP_PASSWORD}` are read at runtime from environment variables or Docker secrets. The validator rejects plain-text secrets.
+- **Everything can be switched.** Plugins, individual checks, severity, schedules and alert routing can all be overridden.
 
-## Aufbau
+## Structure
 
-| Abschnitt | Zweck |
+| Section | Purpose |
 |---|---|
-| `version` | Schema-Version, aktuell `1` |
-| `owner` | Zeitzone für Zeitpläne und Reports |
-| `alerts` | Kanäle, Routing nach Severity, Digest-Zeiten, Heartbeat |
-| `plugins` | Welche Plugins aktiv sind |
-| `checks` | Globale Overrides pro Check-ID (auch mit Platzhalter, z. B. `web.*`) |
-| `sites` | Standorte mit LAN, Vertrauenslevel und Router |
-| `vpn` | Overlay-VPN (z. B. Tailscale) inkl. erwarteter Geräte |
-| `nas`, `pcs`, `websites` | Assets; jedes Asset kann eigene `checks`-Overrides haben |
-| `accounts` | Online-Accounts, API-Tokens, Mailadressen für Leak-Prüfung, manuelle Checklisten |
-| `canaries` | Nur Anzahl und Datum des letzten Tests, keine Namen oder Orte |
-| `dashboard` | Erreichbarkeit des Dashboards: VPN-Name, eigene Domain oder öffentlich (Opt-in) |
+| `version` | Schema version, currently `1` |
+| `owner` | Time zone for schedules and reports |
+| `alerts` | Channels, routing by severity, digest times, heartbeat |
+| `dashboard` | How the dashboard is reached: VPN name, custom domain or public (opt-in) |
+| `plugins` | Which plugins are enabled |
+| `checks` | Global overrides per check ID (wildcards allowed, e.g. `web.*`) |
+| `sites` | Locations with LAN, trust level and router |
+| `vpn` | Overlay VPN (e.g. Tailscale), including expected devices |
+| `nas`, `pcs`, `websites` | Assets; each asset can have its own `checks` overrides |
+| `accounts` | Online accounts, API tokens, email addresses for breach checks, manual checklists |
+| `canaries` | Only the count and the date of the last test, no names or locations |
 
-Ein vollständiges Beispiel steht in [config/inventory.example.yaml](config/inventory.example.yaml).
+A complete example is in [config/inventory.example.yaml](config/inventory.example.yaml).
 
-## Overrides und Vorrang
+## Overrides and precedence
 
-Vorrang von hoch nach niedrig:
+From highest to lowest:
 
-1. Override am Asset (`websites[].checks`)
-2. Globaler Override mit exakter ID (`checks."web.headers"`)
-3. Globaler Override mit Platzhalter (`checks."web.*"`)
-4. Default des Plugins
+1. Override on the asset (`websites[].checks`)
+2. Global override with the exact ID (`checks."web.headers"`)
+3. Global override with a wildcard (`checks."web.*"`)
+4. Plugin default
 
-Mögliche Felder je Override: `enabled`, `severity`, `schedule`, plus check-spezifische Parameter (z. B. `warn_days` bei `web.tls.expiry`).
+Possible fields per override: `enabled`, `severity`, `schedule`, plus check-specific parameters (e.g. `warn_days` for `web.tls.expiry`).
 
 ```yaml
 checks:
@@ -50,31 +50,31 @@ websites:
       "web.tls.expiry": { warn_days: 21 }
 ```
 
-Hinweis: In YAML-Flow-Schreibweise (`{ ... }`) Secret-Referenzen in Anführungszeichen setzen: `password: "${FRITZ_PASSWORD}"`.
+Note: in YAML flow style (`{ ... }`), put secret references in quotes: `password: "${FRITZ_PASSWORD}"`.
 
-## Dashboard-Erreichbarkeit
+## Dashboard access
 
 ```yaml
 dashboard:
-  mode: vpn-domain              # vpn (Default) | vpn-domain | public
+  mode: vpn-domain              # vpn (default) | vpn-domain | public
   domain: homeguard.example.com
-  listen_ip: 100.x.y.z          # VPN-IP des Hosts
+  listen_ip: 100.x.y.z          # VPN IP of the host
   tls:
     challenge: dns-01
     provider: cloudflare
     token: ${CLOUDFLARE_DNS_EDIT_TOKEN}
-    wildcard: true              # *.example.com, Subdomain taucht nicht in CT-Logs auf
+    wildcard: true              # *.example.com, keeps the subdomain out of CT logs
 ```
 
-| Modus | Erreichbar über | Voraussetzung |
+| Mode | Reachable via | Requirements |
 |---|---|---|
 | `vpn` | `https://<host>.<tailnet>.ts.net` | `tailscale serve` |
-| `vpn-domain` | `https://homeguard.example.com`, nur im VPN | A-Record auf die VPN-IP (DNS-only), DNS-API-Token für das Zertifikat |
-| `public` | Internet, hinter Tunnel und Zugangsschutz | Tunnel + Access-Policy + eigener Dashboard-Login; Aktionen trotzdem nur im VPN |
+| `vpn-domain` | `https://homeguard.example.com`, VPN only | A record pointing to the VPN IP (DNS only), DNS API token for the certificate |
+| `public` | internet, behind tunnel and access gate | tunnel + access policy + the dashboard's own login; actions still VPN-only |
 
-Der DNS-Token für das Zertifikat braucht Schreibrechte auf DNS (nur für die eine Zone). Er gehört zum Reverse-Proxy, nicht zum Hub, und ist damit eine bewusste Ausnahme neben ADR-1.
+The DNS token for the certificate needs write access to DNS (for one zone only). It belongs to the reverse proxy, not the hub, and is a deliberate exception next to ADR-1.
 
-## Alarm-Routing
+## Alert routing
 
 ```yaml
 alerts:
@@ -85,37 +85,38 @@ alerts:
     LOW: weekly
 ```
 
-Jede Severity kann auf `immediate`, `daily`, `weekly` oder `off` gestellt werden. Jeder Kanal kann zusätzlich eine Mindest-Severity haben (z. B. Push nur für `CRITICAL`, Mail für alles).
+Each severity can be set to `immediate`, `daily`, `weekly` or `off`. Each channel can also have a minimum severity (e.g. push only for `CRITICAL`, email for everything).
 
-## Öffentlich vs. privat
+## Public vs. private
 
-| Repo | Sichtbarkeit | Inhalt |
+| Repo | Visibility | Contents |
 |---|---|---|
-| `homeguard` | öffentlich | Code, Plugins, Schema, Beispiel-Inventar, `compose.yaml`, Agent-Skript, wiederverwendbarer Watchdog-Workflow |
-| `homeguard-config` | **privat** | deine `inventory.yaml`, persönliche Härtungs-Checkliste, Köder-Liste |
-| `homeguard-watchdog` | **privat** | Workflow-Aufruf mit Cron und Repo-Variable `HOME_PUBLIC_IP` |
+| `homeguard` | public | code, plugins, schema, example inventory, `compose.yaml`, agent script, reusable watchdog workflow |
+| `homeguard-config` | **private** | your `inventory.yaml`, personal hardening checklist, canary list |
+| `homeguard-watchdog` | **private** | workflow call with schedule and the repo variable `HOME_PUBLIC_IP` |
 
-Secrets liegen in keinem Repo, nur in der `.env` auf dem Host und als GitHub-Secrets im Watchdog-Repo.
+Secrets are in none of these repos, only in the `.env` on the host and as GitHub secrets in the watchdog repo.
 
-**Das Inventar auf den Host bringen:** entweder manuell kopieren oder das private Config-Repo mit einem **read-only Deploy-Key** auf den Host klonen.
+**Getting the inventory onto the host:** copy it by hand, or clone the private config repo onto the host with a **read-only deploy key**.
 
-## Watchdog einrichten
+## Setting up the watchdog
 
-Im privaten Repo `homeguard-watchdog` genügt eine Datei:
+One file is enough in the private repo `homeguard-watchdog` (template: [examples/watchdog-caller.yml](examples/watchdog-caller.yml)):
 
 ```yaml
 # .github/workflows/watchdog.yml
 name: watchdog
 on:
-  schedule: [{ cron: "0 5 * * *" }]
+  schedule: [{ cron: "0 4 * * *" }]
   workflow_dispatch:
+permissions: {}
 jobs:
-  scan:
+  watchdog:
     uses: <owner>/homeguard/.github/workflows/watchdog.yml@<version>
     with:
       target_ip: ${{ vars.HOME_PUBLIC_IP }}
-      expected_open_ports: ""        # leer = kein offener Port erlaubt
+      expected_open_ports: ""        # empty = no open port allowed
       domains: "example.com,example.org"
 ```
 
-Die Version immer auf einen Release-Tag oder Commit-Hash pinnen, nie auf `main`. Der Workflow läuft im Kontext des aufrufenden privaten Repos, Logs und Ergebnisse bleiben damit privat.
+Always pin the version to a release tag or commit SHA, never to `main`. The workflow runs in the context of the calling private repo, so logs and results stay private.

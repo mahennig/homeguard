@@ -1,105 +1,105 @@
 # Backlog
 
-Format: Story mit Akzeptanzkriterien (AK). Reihenfolge innerhalb einer Phase ist die empfohlene Umsetzungsreihenfolge.
+Format: story with acceptance criteria (AC). Order within a phase is the recommended implementation order.
 
-## Phase 0 – Härtung (manuell)
+## Phase 0 – Hardening (manual)
 
-- **H-1** `HARDENING.md` Abschnitte 1–3 abarbeiten.
-  AK: Alle Punkte abgehakt; externer Portscan (z. B. von einem Handy-Hotspot aus) zeigt keinen offenen Port am Heimanschluss.
-- **H-2** Alarm-Account, healthchecks.io-Account und Canary-Tokens einrichten.
-  AK: Testmail vom Alarm-Konto kommt im Haupt-Postfach an; jeder Köder einmal ausgelöst und Mail erhalten.
+- **H-1** Work through `HARDENING.md` sections 1–3.
+  AC: all items ticked; an external port scan (e.g. from a phone hotspot) shows no open port on the home connection.
+- **H-2** Set up the alert account, a healthchecks.io account and canary tokens.
+  AC: a test email from the alert account arrives in the main inbox; every canary triggered once and its email received.
 
 ## Phase 1 – MVP
 
-### E0 Repo-Hygiene (öffentliches Repo)
-- **E0-1** Secret Scanning + Push Protection, Dependabot, CodeQL, Branch-Ruleset auf `main`, gitleaks-Pre-Commit-Hook, `SECURITY.md`.
-  AK: Ein Test-Commit mit Fake-Token wird lokal von gitleaks und auf GitHub von Push Protection blockiert.
-- **E0-2** Release-Pipeline: Multi-Arch-Image (`amd64`, `arm64`) nach GHCR, signiert, bei Tag `v*`.
+### E0 Repo hygiene (public repo)
+- **E0-1** Secret scanning + push protection, Dependabot, CodeQL, branch ruleset on `main`, gitleaks pre-commit hook, `SECURITY.md`. *(CI files done; GitHub settings manual.)*
+  AC: a test commit with a fake token is blocked locally by gitleaks and on GitHub by push protection.
+- **E0-2** Release pipeline: multi-arch image (`amd64`, `arm64`) to GHCR via Quarkus' Jib extension, signed, on tag `v*`.
 
-### E1 Hub-Grundgerüst
-- **E1-1** Quarkus-Projekt als Multi-Modul-Maven-Build: `core`, `plugins/*`, `app`.
-  AK: `mvn verify` grün; `/q/health` antwortet.
-- **E1-2** Inventar laden aus `config/inventory.yaml`, JSON-Schema `config/inventory.schema.json`, Validierung beim Start, Secrets nur über `${ENV}`-Referenzen.
-  AK: Ungültiges Inventar → Start bricht mit klarer Fehlermeldung (Pfad + erwarteter Typ) ab; Klartext-Secret wird abgelehnt; Secrets erscheinen nie im Log.
-- **E1-2b** Plugin-Aktivierung und Overrides (`plugins.enabled`, `checks`, Asset-Overrides, Platzhalter) gemäß CONFIGURATION.md.
-  AK: Tests decken die Vorrang-Reihenfolge ab; deaktivierter Check wird nie geplant.
-- **E1-3** Datenmodell und Flyway-Migrationen (siehe ARCHITECTURE.md).
-  AK: Tests mit Testcontainers-PostgreSQL.
-- **E1-4** Check-Engine: `Check`-Interface, Scheduler pro Check, Timeout (60 s), Fehler eines Checks stoppt keine anderen.
-  AK: Ein absichtlich fehlerhafter Check erzeugt `CheckRun.outcome=ERROR`, die anderen laufen weiter.
-- **E1-5** Baseline/Diff: Normalisierung, Hash, strukturierter JSON-Diff, Finding-Lebenszyklus.
-  AK: Erster Lauf → Baseline, kein Finding. Änderung → genau ein Finding. Wiederholung → kein zweites Finding, `lastSeen` aktualisiert.
+### E1 Hub skeleton
+- **E1-1** Quarkus project as a Gradle multi-project build (Kotlin DSL): `core`, `plugins:*`, `app`; versions in `gradle/libs.versions.toml`; Gradle wrapper committed; enable the `gradle` ecosystem in `.github/dependabot.yml`.
+  AC: `./gradlew build` green locally and in CI (wrapper validation included); `/q/health` responds.
+- **E1-2** Load the inventory from `config/inventory.yaml`, validate against `config/inventory.schema.json` on startup, secrets only via `${ENV}` references. *(Schema and Python validator done.)*
+  AC: invalid inventory → startup stops with a clear message (path + expected type); a plain-text secret is rejected; secrets never appear in logs.
+- **E1-2b** Plugin activation and overrides (`plugins.enabled`, `checks`, asset overrides, wildcards) as described in CONFIGURATION.md.
+  AC: tests cover the precedence order; a disabled check is never scheduled.
+- **E1-3** Data model and Flyway migrations (see ARCHITECTURE.md).
+  AC: tests run against PostgreSQL via Testcontainers.
+- **E1-4** Check engine: `Check` interface, a schedule per check, 60 s timeout; a failing check never stops the others.
+  AC: a deliberately broken check produces `CheckRun.outcome=ERROR` while the others keep running.
+- **E1-5** Baseline/diff: normalization, hash, structured JSON diff, finding lifecycle.
+  AC: first run → baseline, no finding. Change → exactly one finding. Repeat → no second finding, `lastSeen` updated.
 
-### E2 Alarmierung
-- **E2-0** `AlertChannel`-Interface und Routing nach Severity (`immediate`, `daily`, `weekly`, `off`).
-- **E2-1** Mail-Kanal über SMTP des Alarm-Kontos, Qute-Templates für Sofortalarm, Tagesdigest, Wochenreport.
-  AK: CRITICAL innerhalb von 2 min nach Erkennung im Postfach; Betreff beginnt mit `[homeguard][CRITICAL]` für Mail-Filter.
-- **E2-2** Tagesdigest 07:30 und Wochenreport Montag 08:00 (Europe/Bucharest); leerer Digest wird nicht verschickt.
-  AK: Wochenreport enthält offene Findings je Bereich, `EXPECTED`-Änderungen, fehlgeschlagene Checks.
-- **E2-3** Heartbeat an healthchecks.io alle 15 min.
-  AK: Hub stoppen → nach spätestens 45 min Mail von healthchecks.io.
+### E2 Alerting
+- **E2-0** `AlertChannel` interface and routing by severity (`immediate`, `daily`, `weekly`, `off`).
+- **E2-1** Email channel via the alert account's SMTP, Qute templates for immediate alert, daily digest and weekly report.
+  AC: CRITICAL arrives in the inbox within 2 min of detection; subject starts with `[homeguard][CRITICAL]` for mail filters.
+- **E2-2** Daily digest and weekly report at the configured times; an empty digest is not sent.
+  AC: the weekly report lists open findings per area, `EXPECTED` changes and failed checks.
+- **E2-3** Heartbeat to healthchecks.io every 15 min.
+  AC: stop the hub → email from healthchecks.io within 45 min at the latest.
 
-### E3 Website-Plugin
+### E3 Website plugin
 - **E3-1** `web.tls.expiry`, `web.tls.config`, `web.https-redirect`, `web.uptime`.
-- **E3-2** `web.headers` mit Fix-Hinweis je Hosting-Typ (Cloudflare Transform Rule vs. `.htaccess` bei Shared Hosting).
-- **E3-3** `web.content` und `web.script-sources` über HTTPS-Crawl der konfigurierten Pfade.
-  AK: Manuell eingefügtes `<script src="https://evil.example">` auf einer Testseite → CRITICAL-Finding.
-- **E3-4** `dns.records`, `dns.email-auth`, `dns.caa` mit Abfrage über zwei Resolver (1.1.1.1, 9.9.9.9).
-- **E3-5** `ct.new-certs` über crt.sh, `domain.expiry`, `domain.lock`, `domain.nameservers` über RDAP.
-- **E3-6** Deploy-Korrelation: `web.content`-Diff + erfolgreicher Deploy-Workflow im verknüpften Repo innerhalb 30 min → `EXPECTED`.
-  AK: Normaler Deploy über GitHub Actions erzeugt keinen Alarm, nur einen Eintrag im Wochenreport.
+- **E3-2** `web.headers` with a fix hint per hosting type (CDN transform rule vs. `.htaccess` on shared hosting).
+- **E3-3** `web.content` and `web.script-sources` via an HTTPS crawl of the configured paths.
+  AC: a manually inserted `<script src="https://evil.example">` on a test page → CRITICAL finding.
+- **E3-4** `dns.records`, `dns.email-auth`, `dns.caa`, queried through two resolvers (1.1.1.1, 9.9.9.9).
+- **E3-5** `ct.new-certs` via crt.sh; `domain.expiry`, `domain.lock`, `domain.nameservers` via RDAP.
+- **E3-6** Deploy correlation: `web.content` diff + successful deploy workflow in the linked repo within 30 min → `EXPECTED`.
+  AC: a normal deploy through GitHub Actions raises no alert, only an entry in the weekly report.
 
 ### E4 Watchdog
-- **E4-1** Watchdog, Workflow mit Cron, nmap Top-1000 TCP gegen `HOME_PUBLIC_IP`. Umsetzung als wiederverwendbarer Workflow (`workflow_call`) in diesem Repo, Aufruf aus einem privaten Repo.
-  AK: Offener Testport → Workflow rot → GitHub-Mail.
-- **E4-2** `net.fritz.public-ip` im Hub: öffentliche IP per TR-064 lesen, bei Änderung Repo-Variable setzen.
-- **E4-3** Redundante Website-Checks (TLS-Ablauf, Content-Hash) im Watchdog.
+- **E4-1** Watchdog with schedule, nmap top 1000 TCP against `HOME_PUBLIC_IP`, implemented as a reusable workflow (`workflow_call`) in this repo and called from a private repo. *(Done.)*
+  AC: an open test port → workflow red → GitHub email.
+- **E4-2** `net.fritz.public-ip` in the hub: read the public IP via TR-064 and update the repo variable when it changes.
+- **E4-3** Redundant website checks in the watchdog. *(TLS, HTTPS status and redirect done; content hash open.)*
 
-## Phase 2 – Accounts, FRITZ!Box, NAS
+## Phase 2 – Accounts, router, NAS
 
-### E5 Account-Plugin
+### E5 Account plugin
 - **E5-1** GitHub: `gh.ssh-keys`, `gh.deploy-keys`, `gh.webhooks`, `gh.collaborators`, `gh.actions-secrets`, `gh.rulesets`, `gh.repo-security`.
-  AK: Neuer Deploy-Key in einem Test-Repo → CRITICAL innerhalb eines Laufs.
-- **E5-2** gitleaks als Job im Watchdog über alle eigenen Repos.
-- **E5-3** Cloudflare: `cf.dns`, `cf.settings`, `cf.audit` (Filter: Aktionen, die nicht von meinem Account stammen).
+  AC: a new deploy key in a test repo → CRITICAL within one run.
+- **E5-2** gitleaks as a watchdog job across all your repos.
+- **E5-3** Cloudflare: `cf.dns`, `cf.settings`, `cf.audit` (filter: actions not made by your own account).
 - **E5-4** Tailscale: `ts.devices`, `ts.key-expiry`, `ts.acl`, `ts.device-approval`.
-- **E5-5** HIBP: `acc.hibp` für alle Adressen im Inventar, max. 1 Lauf pro Tag.
-- **E5-6** Manuelle Quartals-Checklisten (`acc.manual-review`, `nas.manual-review`): erscheinen im Wochenreport, Bestätigung per Link im Dashboard.
+- **E5-5** HIBP: `acc.hibp` for all addresses in the inventory, at most one run per day.
+- **E5-6** Manual quarterly checklists (`acc.manual-review`, `nas.manual-review`): shown in the weekly report, confirmed via a link in the dashboard.
 
-### E6 FRITZ!Box-Plugin (TR-064)
-- **E6-1** TR-064-Client (SOAP über HTTP Digest Auth) mit eigenem Benutzer.
+### E6 FRITZ!Box plugin (TR-064)
+- **E6-1** TR-064 client (SOAP over HTTP digest auth) with a dedicated user.
 - **E6-2** `net.fritz.firmware`, `net.fritz.port-forwards`, `net.fritz.ipv6-exposure`, `net.fritz.upnp`, `net.fritz.remote-access`.
-- **E6-3** `net.fritz.hosts`: Host-Liste als Snapshot, bekannte Geräte im Inventar benennbar.
-  AK: Neues Handy im WLAN → HIGH-Finding mit MAC und Hostname; „Gerät bekannt“ per Dashboard-Link.
+- **E6-3** `net.fritz.hosts`: host list as a snapshot; known devices can be named in the inventory.
+  AC: a new phone on the Wi-Fi → HIGH finding with MAC and hostname; "known device" via a dashboard link.
 
-### E7 NAS-Plugin
-- **E7-1** Syslog-Empfänger (TCP 5514, nur `127.0.0.1`), Parser für DSM-Log-Formate.
-- **E7-2** Regeln: `nas.login.foreign-ip`, `nas.login.failures`, `nas.user-created`, `nas.package-change`, `nas.backup.age`, `nas.snapshot.age`.
-  AK: Fehlgeschlagene Logins provozieren → HIGH-Finding.
-- **E7-3** `nas.exposure-lan`: nmap aus dem Hub gegen die LAN-IP des NAS, Soll-Ports aus dem Inventar.
+### E7 NAS plugin
+- **E7-1** Syslog receiver (TCP 5514, `127.0.0.1` only), parser for DSM log formats.
+- **E7-2** Rules: `nas.login.foreign-ip`, `nas.login.failures`, `nas.user-created`, `nas.package-change`, `nas.backup.age`, `nas.snapshot.age`.
+  AC: provoked failed logins → HIGH finding.
+- **E7-3** `nas.exposure-lan`: nmap from the hub against the NAS's LAN IP, expected ports from the inventory.
 
-## Phase 3 – PC, fremde Netze, Dashboard
+## Phase 3 – PC, untrusted networks, dashboard
 
-### E8 Windows-Agent
-- **E8-1** Endpoint `POST /api/agent/report` mit Geräte-Token (gehasht gespeichert).
-- **E8-2** `agent/queries.yaml` und PowerShell-Agent; Installation per Skript inkl. Aufgabenplanung.
-  AK: Report kommt über Tailscale an, auch aus einem Standort mit `trusted: false`.
-- **E8-3** Checks `pc.*` laut CHECKS.md.
-  AK: Testweise neuer lokaler Admin → CRITICAL.
-- **E8-4** `net.untrusted.hosts` aus `arp_cache`, nur wenn der PC in einem Netz mit `trusted: false` ist (Erkennung über Gateway-MAC).
+### E8 Windows agent
+- **E8-1** Endpoint `POST /api/agent/report` with a device token (stored hashed).
+- **E8-2** `agent/queries.json` and the PowerShell agent; installation by script including Task Scheduler. *(Draft done, not yet tested on Windows.)*
+  AC: the report arrives over Tailscale, also from a site with `trusted: false`.
+- **E8-3** `pc.*` checks as listed in CHECKS.md.
+  AC: a new local admin for testing → CRITICAL.
+- **E8-4** `net.untrusted.hosts` from `arp_cache`, only when the PC is on a network with `trusted: false` (detected via the gateway MAC).
 
-### E9 Dashboard und Score
-- **E9-1** Übersicht: Score 0–100 je Bereich (gewichtete Posture-Ergebnisse), offene Findings, letzte Läufe.
-- **E9-2** Finding-Aktionen: bestätigen, als erwartet markieren (Baseline übernehmen), schließen.
-- **E9-3** Score-Verlauf im Wochenreport.
-- **E9-4** Dashboard unter eigener Domain (ADR-9): Caddy im Compose-Projekt, `dashboard.mode: vpn-domain`, Wildcard-Zertifikat per DNS-01.
-  AK: Domain öffnet das Dashboard nur mit aktivem VPN; ohne VPN keine Verbindung; Subdomain erscheint nicht in crt.sh.
-- **E9-5** Optional `dashboard.mode: public` mit Tunnel und Zugangsschutz.
-  AK: Ohne Login kein Zugriff; „Baseline übernehmen“ und andere Aktionen liefern außerhalb des VPN `403`.
+### E9 Dashboard and score
+- **E9-1** Overview: score 0–100 per area (weighted posture results), open findings, latest runs.
+- **E9-2** Finding actions: acknowledge, mark as expected (accept baseline), close.
+- **E9-3** Score trend in the weekly report.
+- **E9-4** Dashboard on a custom domain (ADR-9): Caddy in the compose project, `dashboard.mode: vpn-domain`, wildcard certificate via DNS-01. *(Templates in `deploy/`, not yet tested.)*
+  AC: the domain opens the dashboard only with the VPN on; no connection without it; the subdomain does not appear on crt.sh.
+- **E9-5** Optional `dashboard.mode: public` with tunnel and access gate.
+  AC: no access without login; "accept baseline" and other actions return `403` outside the VPN.
 
 ## Phase 4 – Optional
 
-- **E10-1** KI-Zusammenfassung des Wochenreports (Claude API), nur mit pseudonymisierten Daten (keine IPs, MACs, Hostnamen).
-- **E10-2** osquery-TLS-Server im Hub statt PowerShell-Agent.
-- **E10-3** Blog-Serie: Threat Model, Architektur, Lessons Learned.
-- **E10-4** Öffentliches Release: README auf Englisch, Beispiel-Inventar, Plugin-Anleitung.
+- **E10-1** AI summary of the weekly report (Claude API), using pseudonymized data only (no IPs, MACs or hostnames).
+- **E10-2** osquery TLS server in the hub instead of the PowerShell agent.
+- **E10-3** Blog series: threat model, architecture, lessons learned.
+- **E10-4** Public release: example inventory, plugin guide, demo setup.

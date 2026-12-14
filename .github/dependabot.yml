@@ -5,8 +5,8 @@ updates:
     schedule: { interval: weekly }
     groups:
       actions: { patterns: ["*"] }
-  # maven: activate together with the first pom.xml (backlog E1-1)
-  # - package-ecosystem: maven
+  # gradle: enable together with the first build.gradle.kts (backlog E1-1)
+  # - package-ecosystem: gradle
   #   directory: /
   #   schedule: { interval: weekly }
   - package-ecosystem: docker-compose

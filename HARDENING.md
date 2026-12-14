@@ -1,69 +1,69 @@
-# Härtung – generische Checkliste
+# Hardening – generic checklist
 
-Erst härten, dann überwachen. Die Reihenfolge entspricht dem typischen Risiko. Hinter vielen Punkten steht die Check-ID, die ihn später automatisch prüft.
+Harden first, then monitor. The order follows typical risk. Many items name the check ID that verifies them automatically later.
 
-Tipp: Kopiere diese Liste in dein privates Config-Repo und ergänze sie um deine konkreten Systeme.
+Tip: copy this list into your private config repo and add your specific systems.
 
-## 1. Accounts (größtes Risiko)
+## 1. Accounts (biggest risk)
 
-- [ ] Passwortmanager, jedes Passwort einzigartig.
-- [ ] **Haupt-Mailkonto:** Passkey oder Hardware-Key, Recovery-Daten aktuell, unbekannte Sitzungen und Drittanbieter-Apps entfernen.
-- [ ] **Domain-Registrar:** 2FA und Transfer-Lock. Wer den Registrar hat, hat die Domain. → `domain.lock`
-- [ ] **DNS-/CDN-Anbieter (z. B. Cloudflare):** 2FA, ungenutzte API-Tokens löschen. → `cf.audit`
-- [ ] **GitHub:** Passkey, alte SSH-Keys und Tokens löschen, Fine-grained Tokens mit Ablaufdatum. → `gh.ssh-keys`
-- [ ] **Webhoster:** 2FA, nur FTPS/SFTP, Zugangsdaten nur als CI-Secret.
-- [ ] **VPN (z. B. Tailscale):** Device Approval an, Key-Expiry nur für Server deaktivieren. → `ts.device-approval`
-- [ ] Recovery-Codes aller Accounts offline gelagert.
-- [ ] **Eigenes Alarm-Konto** für homeguard anlegen (2FA, App-Passwort nur für SMTP). → ADR-5
+- [ ] Password manager, a unique password everywhere.
+- [ ] **Main email account:** passkey or hardware key, recovery details up to date, remove unknown sessions and third-party apps.
+- [ ] **Domain registrar:** 2FA and transfer lock. Whoever controls the registrar controls the domain. → `domain.lock`
+- [ ] **DNS/CDN provider (e.g. Cloudflare):** 2FA, delete unused API tokens. → `cf.audit`
+- [ ] **GitHub:** passkey, delete old SSH keys and tokens, fine-grained tokens with an expiry date. → `gh.ssh-keys`
+- [ ] **Web host:** 2FA, FTPS/SFTP only, credentials only as CI secrets.
+- [ ] **VPN (e.g. Tailscale):** device approval on, key expiry disabled only for servers. → `ts.device-approval`
+- [ ] Recovery codes for all accounts stored offline.
+- [ ] **Separate alert account** for homeguard (2FA, app password for SMTP only). → ADR-5
 
-## 2. NAS (Beispiel Synology)
+## 2. NAS (Synology example)
 
-- [ ] Kein Relay-Dienst (QuickConnect o. ä.), keine Portfreigabe am Router, Fernzugriff nur über VPN. → `ext.home.ports`, `net.fritz.port-forwards`
-- [ ] Standard-`admin` deaktiviert; eigener Admin mit 2FA; Alltags-Account ohne Admin-Rechte.
-- [ ] 2FA für alle Admin-Konten erzwingen.
-- [ ] Auto-Block nach wiederholten Fehlversuchen.
-- [ ] Firewall: nur LAN und VPN-Bereich (bei Tailscale `100.64.0.0/10`) erlauben.
-- [ ] SSH, Telnet, FTP und SMB1 aus; HTTP auf HTTPS umleiten. → `nas.exposure-lan`
-- [ ] Automatische Sicherheitsupdates; ungenutzte Pakete entfernen.
-- [ ] Tägliche, **unveränderliche** Snapshots. → `nas.snapshot.age`
-- [ ] Verschlüsseltes Backup an einen zweiten Ort. → `nas.backup.age`
-- [ ] Security Advisor ohne offene Befunde.
+- [ ] No relay service (QuickConnect or similar), no port forwarding on the router, remote access only via VPN. → `ext.home.ports`, `net.fritz.port-forwards`
+- [ ] Default `admin` disabled; your own admin account with 2FA; everyday account without admin rights.
+- [ ] 2FA enforced for all admin accounts.
+- [ ] Auto block after repeated failed logins.
+- [ ] Firewall: allow only the LAN and the VPN range (for Tailscale `100.64.0.0/10`).
+- [ ] SSH, Telnet, FTP and SMB1 off; redirect HTTP to HTTPS. → `nas.exposure-lan`
+- [ ] Automatic security updates; remove unused packages.
+- [ ] Daily **immutable** snapshots. → `nas.snapshot.age`
+- [ ] Encrypted backup to a second location. → `nas.backup.age`
+- [ ] Security Advisor without open findings.
 
-## 3. Router (Beispiel FRITZ!Box)
+## 3. Router (FRITZ!Box example)
 
-- [ ] Firmware aktuell, automatische Updates. → `net.fritz.firmware`
-- [ ] Starkes Admin-Passwort, Anmeldung mit Benutzername.
-- [ ] UPnP-Portfreigaben aus. → `net.fritz.upnp`
-- [ ] Keine IPv4-/IPv6-Freigaben, kein „Exposed Host“. → `net.fritz.ipv6-exposure`
-- [ ] Fernzugriff aus dem Internet aus, sofern nicht gebraucht. → `net.fritz.remote-access`
-- [ ] WPA3 (bzw. WPA2/WPA3), WPS aus, Gastnetz für Besuch und IoT.
-- [ ] Eigener Router-Benutzer nur für homeguard (TR-064).
+- [ ] Firmware up to date, automatic updates. → `net.fritz.firmware`
+- [ ] Strong admin password, login with username.
+- [ ] UPnP port forwarding off. → `net.fritz.upnp`
+- [ ] No IPv4/IPv6 port openings, no "exposed host". → `net.fritz.ipv6-exposure`
+- [ ] Access from the internet off unless needed. → `net.fritz.remote-access`
+- [ ] WPA3 (or WPA2/WPA3), WPS off, guest network for visitors and IoT.
+- [ ] Dedicated router user for homeguard (TR-064).
 
-## 4. Nicht vertrauenswürdige Netze (`trusted: false`)
+## 4. Untrusted networks (`trusted: false`)
 
-- [ ] Netzwerkprofil des PCs auf „Öffentlich“.
-- [ ] VPN immer an; Zugriff auf Heim-Dienste nur darüber.
-- [ ] Optional: eigener Router hinter dem fremden Router, dann wird das Netz kontrollierbar.
-- [ ] Optional: DNS-Filter auf Geräteebene. → `net.dns-filter`
+- [ ] Set the PC's network profile to "Public".
+- [ ] VPN always on; reach home services only through it.
+- [ ] Optional: your own router behind the third-party router, which makes the network controllable.
+- [ ] Optional: DNS filter at device level. → `net.dns-filter`
 
-## 5. PC (Beispiel Windows)
+## 5. PC (Windows example)
 
-- [ ] BitLocker an, Wiederherstellungsschlüssel offline. → `pc.bitlocker`
-- [ ] Defender und Firewall aktiv. → `pc.defender`
-- [ ] Alltags-Account ohne Admin-Rechte. → `pc.daily-user-not-admin`
-- [ ] Automatische Updates. → `pc.os-patch`
-- [ ] Browser-Erweiterungen ausmisten. → `pc.browser-extensions`
-- [ ] Backup nach 3-2-1.
-- [ ] Commits signieren, SSH-Key mit Passphrase.
+- [ ] BitLocker on, recovery key stored offline. → `pc.bitlocker`
+- [ ] Defender and firewall active. → `pc.defender`
+- [ ] Everyday account without admin rights. → `pc.daily-user-not-admin`
+- [ ] Automatic updates. → `pc.os-patch`
+- [ ] Clean up browser extensions. → `pc.browser-extensions`
+- [ ] Backup following 3-2-1.
+- [ ] Sign commits, SSH key with a passphrase.
 
 ## 6. Websites
 
-- [ ] HTTPS erzwingen, HSTS, Security-Header (per CDN-Regel oder `.htaccess`). → `web.headers`
-- [ ] Deploy nur aus CI, Zugangsdaten nur als CI-Secret, `main` geschützt. → `gh.rulesets`
-- [ ] CAA-Record, SPF und DMARC – auch für Domains ohne Mailversand (`v=spf1 -all`, DMARC `p=reject`). → `dns.caa`, `dns.email-auth`
+- [ ] Enforce HTTPS, HSTS, security headers (via CDN rule or `.htaccess`). → `web.headers`
+- [ ] Deploy only from CI, credentials only as CI secrets, `main` protected. → `gh.rulesets`
+- [ ] CAA record, SPF and DMARC – also for domains that send no mail (`v=spf1 -all`, DMARC `p=reject`). → `dns.caa`, `dns.email-auth`
 
-## 7. Köder
+## 7. Canaries
 
-- [ ] Canary-Tokens erzeugen, die direkt an dein Postfach alarmieren, und plausibel benannt ablegen.
-- [ ] Jeden Köder einmal selbst auslösen und prüfen, dass der Alarm ankommt.
-- [ ] Namen und Orte nur im privaten Config-Repo notieren.
+- [ ] Create canary tokens that alert your inbox directly, and give them plausible names.
+- [ ] Trigger each canary once yourself and check that the alert arrives.
+- [ ] Record names and locations only in the private config repo.

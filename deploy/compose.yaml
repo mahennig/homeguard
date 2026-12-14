@@ -1,17 +1,17 @@
-# homeguard – Deployment (z. B. Synology Container Manager)
-# 1. .env.example nach .env kopieren, ausfüllen, Rechte 600
-# 2. config/inventory.yaml aus dem privaten Config-Repo hierher kopieren
-# 3. Standard (Dashboard über *.ts.net):      docker compose up -d
-#    Eigene Domain nur im VPN (ADR-9):        docker compose --profile vpn-domain up -d
+# homeguard – deployment (e.g. Synology Container Manager)
+# 1. Copy .env.example to .env, fill it in, mode 600
+# 2. Copy config/inventory.yaml from your private config repo next to this file
+# 3. Default (dashboard via *.ts.net):       docker compose up -d
+#    Custom domain, VPN only (ADR-9):        docker compose --profile vpn-domain up -d
 name: homeguard
 
 services:
   hub:
-    image: ghcr.io/mahennig/homeguard:${HOMEGUARD_VERSION:?HOMEGUARD_VERSION fehlt}
+    image: ghcr.io/mahennig/homeguard:${HOMEGUARD_VERSION:?HOMEGUARD_VERSION is not set}
     restart: unless-stopped
     user: "${HOMEGUARD_UID:?}:${HOMEGUARD_GID:?}"
     read_only: true
-    cap_drop: [ALL]              # Scans laufen als TCP-Connect-Scan (nmap -sT), dafür reicht kein Raw-Socket
+    cap_drop: [ALL]              # scans run as TCP connect scans (nmap -sT), no raw sockets needed
     security_opt: ["no-new-privileges:true"]
     tmpfs: [/tmp]
     mem_limit: 512m
@@ -20,12 +20,12 @@ services:
       HOMEGUARD_INVENTORY: /config/inventory.yaml
       QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://db:5432/homeguard
       QUARKUS_DATASOURCE_USERNAME: homeguard
-      QUARKUS_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt}
+      QUARKUS_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
     volumes:
       - ./config/inventory.yaml:/config/inventory.yaml:ro
     ports:
-      - "127.0.0.1:8080:8080"    # Dashboard, nach außen nur per tailscale serve
-      - "127.0.0.1:5514:5514"    # Syslog-Empfänger für DSM Log Center
+      - "127.0.0.1:8080:8080"    # dashboard, exposed only via tailscale serve
+      - "127.0.0.1:5514:5514"    # syslog receiver for DSM Log Center
     depends_on:
       db:
         condition: service_healthy
@@ -39,7 +39,7 @@ services:
     environment:
       POSTGRES_DB: homeguard
       POSTGRES_USER: homeguard
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
     volumes:
       - ./data/postgres:/var/lib/postgresql/data
     healthcheck:
@@ -47,9 +47,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
-    networks: [internal]         # kein Internetzugang
+    networks: [internal]         # no internet access
 
-  caddy:                         # nur für dashboard.mode: vpn-domain (ADR-9)
+  caddy:                         # only for dashboard.mode: vpn-domain (ADR-9)
     profiles: [vpn-domain]
     build:
       context: .
@@ -71,7 +71,7 @@ services:
       - ./data/caddy:/data
       - ./data/caddy-config:/config
     ports:
-      - "127.0.0.1:8443:8443"    # tailscale serve --tcp 443 leitet hierher weiter
+      - "127.0.0.1:8443:8443"    # tailscale serve --tcp 443 forwards here
     depends_on: [hub]
     networks: [egress]
 
