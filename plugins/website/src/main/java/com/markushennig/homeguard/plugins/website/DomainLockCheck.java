@@ -9,7 +9,10 @@ import com.markushennig.homeguard.core.check.Status;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
-/** {@code domain.lock}: the registration has the status {@code clientTransferProhibited}. */
+/**
+ * {@code domain.lock}: transfers are blocked by the registrar ({@code clientTransferProhibited}) or by the registry
+ * ({@code serverTransferProhibited}).
+ */
 @Singleton
 public class DomainLockCheck extends WebsiteCheck {
 
@@ -53,6 +56,9 @@ public class DomainLockCheck extends WebsiteCheck {
         }
         if (registration.status().contains("client transfer prohibited")) {
             return CheckOutcome.pass(domain + " is transfer locked");
+        }
+        if (registration.status().contains("server transfer prohibited")) {
+            return CheckOutcome.pass(domain + " is transfer locked by the registry");
         }
         return CheckOutcome.fail(domain + " is not transfer locked (status: " + String.join(", ", registration.status()) + ")",
                 "Enable the transfer lock (clientTransferProhibited) for " + domain

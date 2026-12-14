@@ -21,7 +21,7 @@ Applies to every entry under `websites` in the inventory.
 | `dns.caa` | P | CAA record restricts certificate authorities | DNS | LOW | 1 |
 | `ct.new-certs` | D | New certificates for the domain and subdomains in Certificate Transparency logs | crt.sh | HIGH | 1 |
 | `domain.expiry` | P | Domain expires in < 30 days | RDAP | HIGH | 1 |
-| `domain.lock` | P | Status `clientTransferProhibited` set | RDAP | HIGH | 1 |
+| `domain.lock` | P | Status `clientTransferProhibited` (registrar lock) or `serverTransferProhibited` (registry lock) set | RDAP | HIGH | 1 |
 | `domain.nameservers` | D | Nameservers changed (domain hijacking) | RDAP + DNS | CRITICAL | 1 |
 | `web.deploy-correlation` | – | Not a check of its own: matches `web.content` diffs to successful deploy workflows | GitHub API | – | 1 |
 

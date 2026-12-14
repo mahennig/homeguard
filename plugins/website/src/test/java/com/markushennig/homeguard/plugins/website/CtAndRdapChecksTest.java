@@ -87,7 +87,7 @@ class CtAndRdapChecksTest {
     }
 
     @Test
-    void domainLockPassesOnlyWithClientTransferProhibited(WireMockRuntimeInfo wm) throws Exception {
+    void domainLockFailsWithoutTransferProhibited(WireMockRuntimeInfo wm) throws Exception {
         var check = new DomainLockCheck(new RdapClient(sources(wm)));
         wm.getWireMock().register(get("/rdap/domain/example.co.uk").willReturn(aResponse()
                 .withBody(rdap("2027-12-20T00:00:00Z", "\"active\", \"client transfer prohibited\""))));
@@ -99,6 +99,19 @@ class CtAndRdapChecksTest {
         var outcome = (CheckOutcome.Posture) check.run(WebsiteTestSupport.asset("example.co.uk"), ctx);
         assertThat(outcome.status()).isEqualTo(Status.FAIL);
         assertThat(outcome.fixHint()).contains("clientTransferProhibited");
+    }
+
+    @Test
+    void domainLockAcceptsRegistryLock(WireMockRuntimeInfo wm) throws Exception {
+        wm.getWireMock().register(get("/rdap/domain/example.co.uk").willReturn(aResponse()
+                .withBody(rdap("2027-12-20T00:00:00Z",
+                        "\"server delete prohibited\", \"server transfer prohibited\", \"server update prohibited\""))));
+
+        var outcome = (CheckOutcome.Posture) new DomainLockCheck(new RdapClient(sources(wm)))
+                .run(WebsiteTestSupport.asset("example.co.uk"), ctx);
+
+        assertThat(outcome.status()).isEqualTo(Status.PASS);
+        assertThat(outcome.message()).contains("registry");
     }
 
     @Test
