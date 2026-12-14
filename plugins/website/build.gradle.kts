@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     implementation(project(":core"))
+    implementation(libs.jsoup)
 
     testImplementation(testFixtures(project(":core")))
     testImplementation(libs.junit.jupiter)

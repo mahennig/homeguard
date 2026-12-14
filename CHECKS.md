@@ -30,7 +30,9 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 - `web.tls.expiry`: `warn_days` (default 14), `fail_days` (default 3). Reads the certificate even if the chain is invalid.
 - `web.tls.config`: validates against the JDK trust store with hostname verification. The JVM itself refuses TLS 1.0/1.1, so whether a server still *accepts* them is not probed; use an external scanner for that.
 - `web.https-redirect`: no answer on port 80 counts as PASS (nobody can be served over plain HTTP); a redirect to HTTPS on another host is WARN.
-- `web.headers`: missing HSTS (or `max-age` below 180 days counts as WARN) is FAIL, every other missing header WARN. The fix hint is a Cloudflare response header transform rule when `proxy: cloudflare`, `.htaccess` lines on `shared-hosting`, and a CDN note on `github-pages` (no custom headers there).
+- `web.headers`: missing HSTS is FAIL; an HSTS `max-age` below 180 days and every other missing header are WARN. The fix hint is a Cloudflare response header transform rule when `proxy: cloudflare`, `.htaccess` lines on `shared-hosting`, and a CDN note on `github-pages` (no custom headers there).
+- `web.content`: per path, SHA-256 of the HTML and of every same-origin script and stylesheet it loads (at most 50 per page). Nonces, CSRF tokens and Cloudflare email obfuscation and beacon are removed before hashing. Third-party scripts are covered by `web.script-sources`.
+- `web.script-sources`: third-party hosts of `<script src>` and `<iframe src>` (subdomains of the site count as first party). Only new hosts raise a finding; removals are accepted silently.
 - `web.uptime`: requests the first of the website's `paths`, following redirects.
 
 ## External attack surface (watchdog)
