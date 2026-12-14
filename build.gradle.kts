@@ -17,11 +17,12 @@ subprojects {
             options.encoding = "UTF-8"
             options.release.set(21)
             // Keep parameter names: Quarkus REST and CDI rely on them
-            options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all,-processing,-serial", "-Werror"))
+            options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all,-processing,-serial,-classfile", "-Werror"))
         }
 
         tasks.withType<Test>().configureEach {
             useJUnitPlatform()
+            jvmArgs("-Duser.language=en", "-Duser.country=US")
             systemProperty("java.util.logging.manager", "org.jboss.logmanager.LogManager")
             testLogging {
                 events("failed", "skipped")
