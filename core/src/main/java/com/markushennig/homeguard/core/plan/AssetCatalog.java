@@ -32,6 +32,10 @@ public final class AssetCatalog {
         }
         inventory.accounts().githubAccount().ifPresent(github ->
                 assets.add(new Asset("account:github", Area.ACCOUNT, "github", github.user(), Map.of(), github)));
+        if (inventory.accounts().cloudflare() != null) {
+            assets.add(new Asset("account:cloudflare", Area.ACCOUNT, "cloudflare", "Cloudflare", Map.of(),
+                    inventory.accounts().cloudflare()));
+        }
         if (inventory.vpn() != null) {
             var vpn = inventory.vpn();
             assets.add(new Asset("account:" + vpn.type(), Area.ACCOUNT, vpn.type(),

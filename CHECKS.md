@@ -80,6 +80,13 @@ Notes for `gh.*` (plugin `github`, asset `accounts.github`):
 - `gh.rulesets` accepts a ruleset or classic branch protection. `gh.repo-security` requires secret scanning and push protection for public repositories only, Dependabot alerts for all. Both skip archived repositories and forks.
 - Token: fine-grained PAT for **all repositories**, read-only: Metadata, Administration, Webhooks, Secrets.
 
+Notes for `cf.*` (plugin `cloudflare`, asset `accounts.cloudflare`, all `zones` in one run):
+
+- `cf.dns`: name, type, content, priority, TTL and proxy state of every record, including the origin addresses that are hidden from public DNS. Runs every 15 minutes.
+- `cf.settings`: SSL mode "Full (strict)" (off or "Flexible" is FAIL, anything else WARN), "Always Use HTTPS", HSTS of at least 180 days, and an enabled response header transform rule. HSTS also counts if a transform rule sets `Strict-Transport-Security`.
+- `cf.audit`: entries of the last 30 days whose actor is not `accounts.cloudflare.user`, hourly. An attacker using your own login or API token is not recognized as foreign. Actor IP addresses are not stored.
+- Token, read-only: Zone, Zone Settings, DNS and Transform Rules for your zones; Account Settings (audit log) for your account.
+
 Notes for `ts.*` (plugin `tailscale`, asset `vpn`):
 
 - `ts.devices`: name, owner, OS, tags and approval state per device; `expected` tells whether the name is listed in `vpn.expected_devices`. Addresses, versions and "last seen" are left out. Runs every 15 minutes.

@@ -205,6 +205,10 @@
           "required": ["token", "zones"],
           "properties": {
             "token": { "$ref": "#/$defs/secretRef" },
+            "user": {
+              "$ref": "#/$defs/emailOrPlaceholder",
+              "description": "Your own Cloudflare login. Required by cf.audit, which reports actions by anyone else."
+            },
             "zones": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/hostname" } }
           }
         },

@@ -61,7 +61,7 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 - **E5-1** GitHub: `gh.ssh-keys`, `gh.deploy-keys`, `gh.webhooks`, `gh.collaborators`, `gh.actions-secrets`, `gh.rulesets`, `gh.repo-security`. *(Done; tested against a mocked API, not yet against GitHub.)*
   AC: a new deploy key in a test repo → CRITICAL within one run.
 - **E5-2** gitleaks as a watchdog job across all your repos.
-- **E5-3** Cloudflare: `cf.dns`, `cf.settings`, `cf.audit` (filter: actions not made by your own account).
+- **E5-3** Cloudflare: `cf.dns`, `cf.settings`, `cf.audit` (filter: actions not made by your own account). *(Done; tested against a mocked API, not yet against Cloudflare. The DNS correlation from ARCHITECTURE.md is still open.)*
 - **E5-4** Tailscale: `ts.devices`, `ts.key-expiry`, `ts.acl`, `ts.device-approval`. *(Done; tested against a mocked API, not yet against Tailscale.)*
 - **E5-5** HIBP: `acc.hibp` for all addresses in the inventory, at most one run per day.
 - **E5-6** Manual quarterly checklists (`acc.manual-review`, `nas.manual-review`): shown in the weekly report, confirmed via a link in the dashboard.

@@ -164,6 +164,9 @@ public record Inventory(
     public record Watchdog(String repo, SecretRef token) {
     }
 
-    public record Cloudflare(SecretRef token, List<String> zones) {
+    public record Cloudflare(SecretRef token, String user, List<String> zones) {
+        public Cloudflare {
+            zones = zones == null ? List.of() : List.copyOf(zones);
+        }
     }
 }

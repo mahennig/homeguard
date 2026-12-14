@@ -118,6 +118,7 @@ accounts:
       token: ${GITHUB_WATCHDOG_VARS_TOKEN}
   cloudflare:
     token: ${CLOUDFLARE_READONLY_TOKEN}
+    user: you@example.com
     zones: [example.com]
   manual_review:
     interval: quarterly

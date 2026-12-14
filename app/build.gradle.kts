@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":plugins:fritzbox"))
     implementation(project(":plugins:github"))
     implementation(project(":plugins:tailscale"))
+    implementation(project(":plugins:cloudflare"))
     implementation(libs.quarkus.arc)
     implementation(libs.quarkus.rest)
     implementation(libs.quarkus.smallrye.health)

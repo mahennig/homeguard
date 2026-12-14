@@ -174,7 +174,7 @@ public interface AlertChannel {
 |---|---|---|
 | GitHub | fine-grained PAT | read-only: Administration, Metadata, Webhooks, Actions, Secrets (names only) on all your repos |
 | GitHub (watchdog) | fine-grained PAT | Variables: write, private watchdog repo only |
-| Cloudflare | API token | Zone: Read, DNS: Read, Audit Logs: Read, your zones only |
+| Cloudflare | API token | Zone, Zone Settings, DNS, Transform Rules: Read, your zones only; Account Settings: Read (audit log) |
 | Cloudflare (optional, ADR-9) | API token for Caddy | DNS: Edit, one zone only; belongs to the reverse proxy, not the hub |
 | Tailscale | OAuth client | `devices:core:read`, `policy_file:read`, `feature_settings:read` |
 | HIBP | API key | paid subscription |
