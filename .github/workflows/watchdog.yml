@@ -59,8 +59,8 @@ jobs:
           nmap -Pn -sT -T3 --open --top-ports "$TOP_PORTS" -oG scan.gnmap "$TARGET_IP" > /dev/null
           open=$(grep -oE '[0-9]+/open' scan.gnmap | cut -d/ -f1 | sort -u || true)
           expected=$(tr ',' '\n' <<< "$EXPECTED" | sed '/^$/d' | sort -u)
-          unexpected=$(comm -23 <(printf '%s\n' $open | sed '/^$/d') <(printf '%s\n' $expected | sed '/^$/d') | paste -sd, -)
-          missing=$(comm -13 <(printf '%s\n' $open | sed '/^$/d') <(printf '%s\n' $expected | sed '/^$/d') | paste -sd, -)
+          unexpected=$(comm -23 <(printf '%s\n' "$open" | sed '/^$/d') <(printf '%s\n' "$expected" | sed '/^$/d') | paste -sd, -)
+          missing=$(comm -13 <(printf '%s\n' "$open" | sed '/^$/d') <(printf '%s\n' "$expected" | sed '/^$/d') | paste -sd, -)
 
           {
             echo "### Port scan"

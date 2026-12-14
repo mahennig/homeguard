@@ -5,9 +5,10 @@ updates:
     schedule: { interval: weekly }
     groups:
       actions: { patterns: ["*"] }
-  - package-ecosystem: maven
-    directory: /
-    schedule: { interval: weekly }
+  # maven: activate together with the first pom.xml (backlog E1-1)
+  # - package-ecosystem: maven
+  #   directory: /
+  #   schedule: { interval: weekly }
   - package-ecosystem: docker-compose
     directory: /deploy
     schedule: { interval: weekly }
