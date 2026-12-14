@@ -73,11 +73,12 @@ Channels are plugins: email (SMTP) first, later e.g. Telegram or ntfy.
 |---|---|
 | Specification (architecture, checks, configuration, backlog) | done |
 | Inventory schema + validator (`config/inventory.schema.json`, `tools/validate_inventory.py`) | done, runs in CI |
-| Watchdog as a reusable workflow (port scan, TLS, HTTPS) | done; content hashing to follow |
+| Watchdog as a reusable workflow (port scan, TLS, HTTPS, content hash) | done |
 | Repo security: CI, CodeQL, Dependabot, gitleaks, Gradle wrapper validation | done; GitHub settings are manual (see below) |
 | Deployment templates (`deploy/`) incl. Caddy for a custom domain | draft, not yet tested on a NAS |
 | Windows agent (`agent/`) | draft, not yet tested on Windows |
-| Hub (Quarkus, Gradle) | open, next step: backlog E1 |
+| Hub (Quarkus, Gradle): engine, findings, mail alerts, website/DNS/CT/domain checks, public IP sync | Phase 1 (E1–E4) implemented; PostgreSQL integration tests and app start not yet verified locally |
+| Release images (GHCR, amd64/arm64, cosign) | done, runs on tag `v*` |
 
 **Enable once in the repo settings:** secret scanning + push protection, Dependabot alerts, private vulnerability reporting, a branch ruleset for `main`. Locally: `pip install pre-commit && pre-commit install`.
 

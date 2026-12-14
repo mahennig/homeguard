@@ -17,42 +17,42 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 - **E0-2** Release pipeline: multi-arch image (`amd64`, `arm64`) to GHCR via Quarkus' Jib extension, signed, on tag `v*`. *(Done: `.github/workflows/release.yml`, keyless cosign.)*
 
 ### E1 Hub skeleton
-- **E1-1** Quarkus project as a Gradle multi-project build (Kotlin DSL): `core`, `plugins:*`, `app`; versions in `gradle/libs.versions.toml`; Gradle wrapper committed; enable the `gradle` ecosystem in `.github/dependabot.yml`.
+- **E1-1** Quarkus project as a Gradle multi-project build (Kotlin DSL): `core`, `plugins:*`, `app`; versions in `gradle/libs.versions.toml`; Gradle wrapper committed; enable the `gradle` ecosystem in `.github/dependabot.yml`. *(Done.)*
   AC: `./gradlew build` green locally and in CI (wrapper validation included); `/q/health` responds.
-- **E1-2** Load the inventory from `config/inventory.yaml`, validate against `config/inventory.schema.json` on startup, secrets only via `${ENV}` references. *(Schema and Python validator done.)*
+- **E1-2** Load the inventory from `config/inventory.yaml`, validate against `config/inventory.schema.json` on startup, secrets only via `${ENV}` references. *(Done.)*
   AC: invalid inventory → startup stops with a clear message (path + expected type); a plain-text secret is rejected; secrets never appear in logs.
-- **E1-2b** Plugin activation and overrides (`plugins.enabled`, `checks`, asset overrides, wildcards) as described in CONFIGURATION.md.
+- **E1-2b** Plugin activation and overrides (`plugins.enabled`, `checks`, asset overrides, wildcards) as described in CONFIGURATION.md. *(Done.)*
   AC: tests cover the precedence order; a disabled check is never scheduled.
-- **E1-3** Data model and Flyway migrations (see ARCHITECTURE.md).
+- **E1-3** Data model and Flyway migrations (see ARCHITECTURE.md). *(Done; PostgreSQL integration tests run in CI, not yet locally.)*
   AC: tests run against PostgreSQL via Testcontainers.
-- **E1-4** Check engine: `Check` interface, a schedule per check, 60 s timeout; a failing check never stops the others.
+- **E1-4** Check engine: `Check` interface, a schedule per check, 60 s timeout; a failing check never stops the others. *(Done; PostgreSQL integration tests run in CI, not yet locally.)*
   AC: a deliberately broken check produces `CheckRun.outcome=ERROR` while the others keep running.
-- **E1-5** Baseline/diff: normalization, hash, structured JSON diff, finding lifecycle.
+- **E1-5** Baseline/diff: normalization, hash, structured JSON diff, finding lifecycle. *(Done; PostgreSQL integration tests run in CI, not yet locally.)*
   AC: first run → baseline, no finding. Change → exactly one finding. Repeat → no second finding, `lastSeen` updated.
 
 ### E2 Alerting
-- **E2-0** `AlertChannel` interface and routing by severity (`immediate`, `daily`, `weekly`, `off`).
-- **E2-1** Email channel via the alert account's SMTP, Qute templates for immediate alert, daily digest and weekly report.
+- **E2-0** `AlertChannel` interface and routing by severity (`immediate`, `daily`, `weekly`, `off`). *(Done; PostgreSQL integration tests run in CI, not yet locally.)*
+- **E2-1** Email channel via the alert account's SMTP, Qute templates for immediate alert, daily digest and weekly report. *(Done.)*
   AC: CRITICAL arrives in the inbox within 2 min of detection; subject starts with `[homeguard][CRITICAL]` for mail filters.
-- **E2-2** Daily digest and weekly report at the configured times; an empty digest is not sent.
+- **E2-2** Daily digest and weekly report at the configured times; an empty digest is not sent. *(Done; PostgreSQL integration tests run in CI, not yet locally.)*
   AC: the weekly report lists open findings per area, `EXPECTED` changes and failed checks.
-- **E2-3** Heartbeat to healthchecks.io every 15 min.
+- **E2-3** Heartbeat to healthchecks.io every 15 min. *(Done.)*
   AC: stop the hub → email from healthchecks.io within 45 min at the latest.
 
 ### E3 Website plugin
-- **E3-1** `web.tls.expiry`, `web.tls.config`, `web.https-redirect`, `web.uptime`.
-- **E3-2** `web.headers` with a fix hint per hosting type (CDN transform rule vs. `.htaccess` on shared hosting).
-- **E3-3** `web.content` and `web.script-sources` via an HTTPS crawl of the configured paths.
+- **E3-1** `web.tls.expiry`, `web.tls.config`, `web.https-redirect`, `web.uptime`. *(Done.)*
+- **E3-2** `web.headers` with a fix hint per hosting type (CDN transform rule vs. `.htaccess` on shared hosting). *(Done.)*
+- **E3-3** `web.content` and `web.script-sources` via an HTTPS crawl of the configured paths. *(Done.)*
   AC: a manually inserted `<script src="https://evil.example">` on a test page → CRITICAL finding.
-- **E3-4** `dns.records`, `dns.email-auth`, `dns.caa`, queried through two resolvers (1.1.1.1, 9.9.9.9).
-- **E3-5** `ct.new-certs` via crt.sh; `domain.expiry`, `domain.lock`, `domain.nameservers` via RDAP.
-- **E3-6** Deploy correlation: `web.content` diff + successful deploy workflow in the linked repo within 30 min → `EXPECTED`.
+- **E3-4** `dns.records`, `dns.email-auth`, `dns.caa`, queried through two resolvers (1.1.1.1, 9.9.9.9). *(Done.)*
+- **E3-5** `ct.new-certs` via crt.sh; `domain.expiry`, `domain.lock`, `domain.nameservers` via RDAP. *(Done.)*
+- **E3-6** Deploy correlation: `web.content` diff + successful deploy workflow in the linked repo within 30 min → `EXPECTED`. *(Done; PostgreSQL integration tests run in CI, not yet locally.)*
   AC: a normal deploy through GitHub Actions raises no alert, only an entry in the weekly report.
 
 ### E4 Watchdog
 - **E4-1** Watchdog with schedule, nmap top 1000 TCP against `HOME_PUBLIC_IP`, implemented as a reusable workflow (`workflow_call`) in this repo and called from a private repo. *(Done.)*
   AC: an open test port → workflow red → GitHub email.
-- **E4-2** `net.fritz.public-ip` in the hub: read the public IP via TR-064 and update the repo variable when it changes.
+- **E4-2** `net.fritz.public-ip` in the hub: read the public IP via TR-064 and update the repo variable when it changes. *(Done.)*
 - **E4-3** Redundant website checks in the watchdog. *(Done: TLS, HTTPS status, redirect, content hash against `vars.CONTENT_HASHES`.)*
 
 ## Phase 2 – Accounts, router, NAS
