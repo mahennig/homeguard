@@ -6,6 +6,7 @@ dependencies {
     implementation(project(":core"))
     implementation(libs.jsoup)
     implementation(libs.dnsjava)
+    implementation(libs.guava)
 
     testImplementation(testFixtures(project(":core")))
     testImplementation(libs.junit.jupiter)

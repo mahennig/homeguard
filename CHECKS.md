@@ -36,6 +36,8 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 - `dns.*`: queried through the resolvers in `resolvers` (default `1.1.1.1, 9.9.9.9`), no cache. `dns.records` snapshots the union of their answers without TTLs; one failing resolver is tolerated.
 - `dns.email-auth`: FAIL without SPF or DMARC, with several SPF/DMARC records or `+all`; WARN for `?all`, DMARC `p=none`, or a non-sending domain (`v=spf1 -all`) whose DMARC policy is not `reject`.
 - `dns.caa`: WARN without a CAA `issue`/`issuewild` record; behind Cloudflare the hint lists the CAs Cloudflare uses.
+- `ct.new-certs`, `domain.*`: work on the registrable domain (public suffix list), e.g. `example.co.uk` for `www.example.co.uk`. `ct.new-certs` lists unexpired certificates for the domain and its subdomains from crt.sh (rate limited to one request per 5 s); only new certificates raise a finding.
+- `domain.expiry`: `warn_days` (default 30), `fail_days` (default 7). `domain.expiry` and `domain.lock` report UNKNOWN for TLDs without RDAP (or without a published expiry date). `domain.nameservers` combines the registry view (RDAP) and the DNS view (NS records).
 - `web.uptime`: requests the first of the website's `paths`, following redirects.
 
 ## External attack surface (watchdog)
