@@ -1,0 +1,31 @@
+homeguard weekly report, {period}
+
+OPEN FINDINGS ({openCount})
+{#for group in areas}
+
+{group.area}
+{#for f in group.findings}
+  [{f.severity}] {f.title} (since {f.firstSeen})
+{#if f.fixHint}
+    Fix: {f.fixHint}
+{/if}
+{/for}
+{#else}
+  none
+{/for}
+
+EXPECTED CHANGES ({expected.size})
+{#for f in expected}
+  {f.title}: {f.correlation}
+{#else}
+  none
+{/for}
+
+FAILED CHECKS ({failed.size})
+{#for r in failed}
+  {r.checkId} on {r.asset}: {r.count} error(s), last {r.lastRun}: {r.lastError}
+{#else}
+  none
+{/for}
+
+Dashboard (VPN only): {dashboardUrl}

@@ -6,6 +6,7 @@ plugins {
 dependencies {
     implementation(enforcedPlatform(libs.quarkus.bom))
     implementation(project(":core"))
+    implementation(project(":plugins:mail"))
     implementation(libs.quarkus.arc)
     implementation(libs.quarkus.rest)
     implementation(libs.quarkus.smallrye.health)
@@ -13,6 +14,7 @@ dependencies {
     implementation(libs.quarkus.jdbc.postgresql)
     implementation(libs.quarkus.flyway)
     implementation(libs.quarkus.scheduler)
+    implementation(libs.quarkus.qute)
     implementation(libs.flyway.postgresql)
 
     testImplementation(libs.quarkus.junit)

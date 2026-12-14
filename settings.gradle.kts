@@ -14,4 +14,5 @@ dependencyResolutionManagement {
 rootProject.name = "homeguard"
 
 include("core")
+include("plugins:mail")
 include("app")

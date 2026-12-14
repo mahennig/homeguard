@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en"><body style="font-family: system-ui, sans-serif; max-width: 680px">
+<h2>Daily digest: {findings.size} new finding(s)</h2>
+{#for f in findings}
+<h3 style="margin-bottom: 2px">[{f.severity}] {f.title}</h3>
+<div style="color: #555">Check <code>{f.checkId}</code> on {f.asset}, first seen {f.firstSeen}</div>
+{#if f.fixHint}<p>Fix: {f.fixHint}</p>{/if}
+{#if f.changes}<pre style="background: #f5f5f5; padding: 8px">{#for c in f.changes}{c}
+{/for}</pre>{/if}
+{/for}
+<p><a href="{dashboardUrl}">Open the dashboard</a> (VPN only)</p>
+</body></html>
