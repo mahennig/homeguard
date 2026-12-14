@@ -8,4 +8,9 @@ alerts:
       smtp: { host: localhost, port: 3025, username: alerts@example.test, password: "${TEST_SMTP_PASSWORD}" }
       to: you@example.test
 plugins:
-  enabled: []
+  enabled: [website]
+sites:
+  - id: lab
+    lan: 10.0.0.0/24
+    trusted: true
+    router: { type: unmanaged }

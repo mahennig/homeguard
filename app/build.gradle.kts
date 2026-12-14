@@ -12,6 +12,7 @@ dependencies {
     implementation(libs.quarkus.hibernate.orm.panache)
     implementation(libs.quarkus.jdbc.postgresql)
     implementation(libs.quarkus.flyway)
+    implementation(libs.quarkus.scheduler)
     implementation(libs.flyway.postgresql)
 
     testImplementation(libs.quarkus.junit)
