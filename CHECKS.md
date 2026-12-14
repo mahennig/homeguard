@@ -33,6 +33,9 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 - `web.headers`: missing HSTS is FAIL; an HSTS `max-age` below 180 days and every other missing header are WARN. The fix hint is a Cloudflare response header transform rule when `proxy: cloudflare`, `.htaccess` lines on `shared-hosting`, and a CDN note on `github-pages` (no custom headers there).
 - `web.content`: per path, SHA-256 of the HTML and of every same-origin script and stylesheet it loads (at most 50 per page). Nonces, CSRF tokens and Cloudflare email obfuscation and beacon are removed before hashing. Third-party scripts are covered by `web.script-sources`.
 - `web.script-sources`: third-party hosts of `<script src>` and `<iframe src>` (subdomains of the site count as first party). Only new hosts raise a finding; removals are accepted silently.
+- `dns.*`: queried through the resolvers in `resolvers` (default `1.1.1.1, 9.9.9.9`), no cache. `dns.records` snapshots the union of their answers without TTLs; one failing resolver is tolerated.
+- `dns.email-auth`: FAIL without SPF or DMARC, with several SPF/DMARC records or `+all`; WARN for `?all`, DMARC `p=none`, or a non-sending domain (`v=spf1 -all`) whose DMARC policy is not `reject`.
+- `dns.caa`: WARN without a CAA `issue`/`issuewild` record; behind Cloudflare the hint lists the CAs Cloudflare uses.
 - `web.uptime`: requests the first of the website's `paths`, following redirects.
 
 ## External attack surface (watchdog)
