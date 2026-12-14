@@ -81,9 +81,11 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 | `net.fritz.upnp` | P | UPnP port forwarding by devices disabled | TR-064 | HIGH | 2 |
 | `net.fritz.remote-access` | P | Router access from the internet (MyFRITZ!) off | TR-064 | HIGH | 2 |
 | `net.fritz.hosts` | D | Devices on the site's LAN (MAC, name); unknown device raises an alert | TR-064 host list | HIGH | 2 |
-| `net.fritz.public-ip` | – | Reads the public IP and sets `HOME_PUBLIC_IP` in the private watchdog repo | TR-064 | – | 1 |
+| `net.fritz.public-ip` | P | Reads the public IP and sets `HOME_PUBLIC_IP` in the private watchdog repo | TR-064 | MEDIUM | 1 |
 | `net.untrusted.hosts` | D | Devices on LANs with `trusted: false`, from the PC's ARP cache | PC agent (`arp_cache`) | MEDIUM | 3 |
 | `net.dns-filter` | P | DNS filter active (if set up) | test lookup of a blocked domain | LOW | 3 |
+
+`net.fritz.public-ip` belongs to the plugin `watchdog-sync` and runs every 15 minutes on the first trusted site with a FRITZ!Box. It reads the WAN address via TR-064 (`WANIPConnection`, then `WANPPPConnection`, digest authentication, port 49000) and writes `HOME_PUBLIC_IP` only when the value changed: the only write access in homeguard (ADR-1), with a token that may write variables of the watchdog repo only. A private, CGNAT (`100.64.0.0/10`) or missing address is reported as WARN and never written.
 
 ## NAS (without admin credentials, see ADR-2)
 
