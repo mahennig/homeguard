@@ -27,7 +27,8 @@ public class EngineBeans {
                 .clock(clock)
                 .rateLimit("crt.sh", Duration.ofSeconds(5))
                 .rateLimit("rdap.org", Duration.ofSeconds(2))
-                .rateLimit("api.github.com", Duration.ofSeconds(1))
+                // 5000 requests/h with a token; the gh.* checks need one or two per repository within 60 s
+                .rateLimit("api.github.com", Duration.ofMillis(200))
                 .rateLimit("haveibeenpwned.com", Duration.ofSeconds(7))
                 .build();
     }

@@ -55,12 +55,12 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 | ID | Type | What | Source | Severity | Phase |
 |---|---|---|---|---|---|
 | `acc.hibp` | D | New breaches for all email addresses in the inventory | HIBP API v3 | HIGH | 2 |
-| `gh.ssh-keys` | D | SSH and signing keys on the account | GitHub API | CRITICAL | 2 |
+| `gh.ssh-keys` | D | SSH authentication and signing keys on the account | GitHub API | CRITICAL | 2 |
 | `gh.deploy-keys` | D | Deploy keys per repo | GitHub API | CRITICAL | 2 |
 | `gh.webhooks` | D | Webhooks per repo | GitHub API | CRITICAL | 2 |
 | `gh.collaborators` | D | Collaborators per repo | GitHub API | CRITICAL | 2 |
 | `gh.actions-secrets` | D | Names of Actions secrets per repo | GitHub API | HIGH | 2 |
-| `gh.rulesets` | P | `main` protected (pull request or required status check) | GitHub API | MEDIUM | 2 |
+| `gh.rulesets` | P | Default branch protected (pull request or required status check) | GitHub API | MEDIUM | 2 |
 | `gh.repo-security` | P | Secret scanning, push protection and Dependabot enabled | GitHub API | MEDIUM | 2 |
 | `gh.gitleaks` | P | No secret in Git history | gitleaks in the watchdog | HIGH | 2 |
 | `cf.dns` | D | DNS records in Cloudflare (adds non-public details to `dns.records`) | Cloudflare API | CRITICAL | 2 |
@@ -71,6 +71,14 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 | `ts.acl` | D | ACL policy changed | Tailscale API | HIGH | 2 |
 | `ts.device-approval` | P | Device approval enabled | Tailscale API | HIGH | 2 |
 | `acc.manual-review` | P | Quarterly confirmation: 2FA/passkey enabled for every account in `manual_review.items`; recovery codes kept offline | checklist in the weekly report | MEDIUM | 2 |
+
+Notes for `gh.*` (plugin `github`, asset `accounts.github`):
+
+- The detect checks run hourly, `gh.rulesets` and `gh.repo-security` daily, over every repository the account owns and the token can see. If one repository cannot be read, the whole check is an ERROR instead of an incomplete snapshot.
+- Keys are stored as SHA-256 fingerprints, as shown by GitHub. Webhook URLs often contain a secret, so only the host and a hash of the URL are stored. Actions secrets: names only; GitHub never returns values, so a changed value is not detected.
+- `gh.collaborators` leaves out the owner. Organization repositories are not covered.
+- `gh.rulesets` accepts a ruleset or classic branch protection. `gh.repo-security` requires secret scanning and push protection for public repositories only, Dependabot alerts for all. Both skip archived repositories and forks.
+- Token: fine-grained PAT for **all repositories**, read-only: Metadata, Administration, Webhooks, Secrets.
 
 ## Network
 

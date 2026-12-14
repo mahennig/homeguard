@@ -30,6 +30,8 @@ public final class AssetCatalog {
                         website.checks(), website));
             }
         }
+        inventory.accounts().githubAccount().ifPresent(github ->
+                assets.add(new Asset("account:github", Area.ACCOUNT, "github", github.user(), Map.of(), github)));
         return List.copyOf(assets);
     }
 }

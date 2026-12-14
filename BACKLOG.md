@@ -58,7 +58,7 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 ## Phase 2 – Accounts, router, NAS
 
 ### E5 Account plugin
-- **E5-1** GitHub: `gh.ssh-keys`, `gh.deploy-keys`, `gh.webhooks`, `gh.collaborators`, `gh.actions-secrets`, `gh.rulesets`, `gh.repo-security`.
+- **E5-1** GitHub: `gh.ssh-keys`, `gh.deploy-keys`, `gh.webhooks`, `gh.collaborators`, `gh.actions-secrets`, `gh.rulesets`, `gh.repo-security`. *(Done; tested against a mocked API, not yet against GitHub.)*
   AC: a new deploy key in a test repo → CRITICAL within one run.
 - **E5-2** gitleaks as a watchdog job across all your repos.
 - **E5-3** Cloudflare: `cf.dns`, `cf.settings`, `cf.audit` (filter: actions not made by your own account).
