@@ -156,6 +156,9 @@ public record Inventory(
     }
 
     public record Hibp(SecretRef apiKey, List<String> emails) {
+        public Hibp {
+            emails = emails == null ? List.of() : List.copyOf(emails);
+        }
     }
 
     public record Github(String user, SecretRef token, Watchdog watchdog) {

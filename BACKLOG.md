@@ -63,7 +63,7 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 - **E5-2** gitleaks as a watchdog job across all your repos.
 - **E5-3** Cloudflare: `cf.dns`, `cf.settings`, `cf.audit` (filter: actions not made by your own account). *(Done; tested against a mocked API, not yet against Cloudflare. The DNS correlation from ARCHITECTURE.md is still open.)*
 - **E5-4** Tailscale: `ts.devices`, `ts.key-expiry`, `ts.acl`, `ts.device-approval`. *(Done; tested against a mocked API, not yet against Tailscale.)*
-- **E5-5** HIBP: `acc.hibp` for all addresses in the inventory, at most one run per day.
+- **E5-5** HIBP: `acc.hibp` for all addresses in the inventory, at most one run per day. *(Done; tested against a mocked API, not yet against HIBP.)*
 - **E5-6** Manual quarterly checklists (`acc.manual-review`, `nas.manual-review`): shown in the weekly report, confirmed via a link in the dashboard.
 
 ### E6 FRITZ!Box plugin (TR-064)
