@@ -45,7 +45,7 @@ Three paths lead to the inbox, and two of them (heartbeat, canary) keep working 
 
 - **Stack:** Java 21, Quarkus (REST, REST Client, Scheduler, Hibernate ORM Panache, Flyway, Mailer, Qute, SmallRye Health), PostgreSQL.
 - **Build:** Gradle multi-project (Kotlin DSL): `core`, `plugins:*`, `app`. All versions in `gradle/libs.versions.toml`; the wrapper is committed and validated in CI.
-- **Libraries:** dnsjava (DNS), jsoup (HTML and script sources), an nmap binary in the image for LAN scans.
+- **Libraries:** dnsjava (DNS), jsoup (HTML and script sources). LAN scans are plain TCP connects from Java, no nmap binary needed.
 - **Image:** multi-arch (`amd64`, `arm64`), built with Quarkus' Jib container-image extension, published to GHCR with versioned releases.
 - **Memory budget:** at most 512 MB for the hub. If that is too tight: Quarkus native image.
 - **UI:** Qute dashboard bound to `127.0.0.1`, exposed only over the VPN. No port on the router.
@@ -98,7 +98,7 @@ Baseline       id, checkId, assetId, snapshotId, acceptedAt, acceptedBy(USER|COR
 Finding        id, checkId, assetId, severity, title, details(jsonb), fixHint,
                status(OPEN|ACKNOWLEDGED|EXPECTED|RESOLVED), snapshotHash, firstSeen, lastSeen,
                notifiedAt, resolvedAt
-AgentDevice    id, name, tokenHash, lastReportAt
+AgentDevice    id, name, tokenHash, lastReportAt, lastReport(jsonb)
 ```
 
 - Assets are mirrored from the inventory on startup (key e.g. `website:example.com`); removed ones become inactive.
@@ -161,7 +161,7 @@ public interface AlertChannel {
 
 | Risk | Measure |
 |---|---|
-| Container escape | non-root user, `read_only: true`, `cap_drop: [ALL]` (nmap runs as a TCP connect scan `-sT` and needs no raw sockets), `no-new-privileges`, **no** Docker socket |
+| Container escape | non-root user, `read_only: true`, `cap_drop: [ALL]` (LAN scans are TCP connect scans and need no raw sockets), `no-new-privileges`, **no** Docker socket |
 | Token theft | all tokens read-only and with an expiry date, only as Docker secrets or in `.env` with mode `600` |
 | Dashboard access | VPN only, plus a VPN ACL: your own devices only |
 | Manipulated results | watchdog and heartbeat are independent; canary alerts bypass the hub |
@@ -172,11 +172,11 @@ public interface AlertChannel {
 
 | Service | Token | Permissions |
 |---|---|---|
-| GitHub | fine-grained PAT | read-only: Administration, Metadata, Actions, Secrets (names only) on your repos |
+| GitHub | fine-grained PAT | read-only: Administration, Metadata, Webhooks, Actions, Secrets (names only) on all your repos |
 | GitHub (watchdog) | fine-grained PAT | Variables: write, private watchdog repo only |
-| Cloudflare | API token | Zone: Read, DNS: Read, Audit Logs: Read, your zones only |
+| Cloudflare | API token | Zone, Zone Settings, DNS, Transform Rules: Read, your zones only; Account Settings: Read (audit log) |
 | Cloudflare (optional, ADR-9) | API token for Caddy | DNS: Edit, one zone only; belongs to the reverse proxy, not the hub |
-| Tailscale | OAuth client | `devices:read`, `policy_file:read` |
+| Tailscale | OAuth client | `devices:core:read`, `policy_file:read`, `feature_settings:read` |
 | HIBP | API key | paid subscription |
 | FRITZ!Box | dedicated user | TR-064 only, no access from the internet |
 | SMTP | app password | alert account, sending only |

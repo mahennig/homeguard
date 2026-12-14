@@ -21,7 +21,7 @@ Applies to every entry under `websites` in the inventory.
 | `dns.caa` | P | CAA record restricts certificate authorities | DNS | LOW | 1 |
 | `ct.new-certs` | D | New certificates for the domain and subdomains in Certificate Transparency logs | crt.sh | HIGH | 1 |
 | `domain.expiry` | P | Domain expires in < 30 days | RDAP | HIGH | 1 |
-| `domain.lock` | P | Status `clientTransferProhibited` set | RDAP | HIGH | 1 |
+| `domain.lock` | P | Status `clientTransferProhibited` (registrar lock) or `serverTransferProhibited` (registry lock) set | RDAP | HIGH | 1 |
 | `domain.nameservers` | D | Nameservers changed (domain hijacking) | RDAP + DNS | CRITICAL | 1 |
 | `web.deploy-correlation` | – | Not a check of its own: matches `web.content` diffs to successful deploy workflows | GitHub API | – | 1 |
 
@@ -55,12 +55,12 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 | ID | Type | What | Source | Severity | Phase |
 |---|---|---|---|---|---|
 | `acc.hibp` | D | New breaches for all email addresses in the inventory | HIBP API v3 | HIGH | 2 |
-| `gh.ssh-keys` | D | SSH and signing keys on the account | GitHub API | CRITICAL | 2 |
+| `gh.ssh-keys` | D | SSH authentication and signing keys on the account | GitHub API | CRITICAL | 2 |
 | `gh.deploy-keys` | D | Deploy keys per repo | GitHub API | CRITICAL | 2 |
 | `gh.webhooks` | D | Webhooks per repo | GitHub API | CRITICAL | 2 |
 | `gh.collaborators` | D | Collaborators per repo | GitHub API | CRITICAL | 2 |
 | `gh.actions-secrets` | D | Names of Actions secrets per repo | GitHub API | HIGH | 2 |
-| `gh.rulesets` | P | `main` protected (pull request or required status check) | GitHub API | MEDIUM | 2 |
+| `gh.rulesets` | P | Default branch protected (pull request or required status check) | GitHub API | MEDIUM | 2 |
 | `gh.repo-security` | P | Secret scanning, push protection and Dependabot enabled | GitHub API | MEDIUM | 2 |
 | `gh.gitleaks` | P | No secret in Git history | gitleaks in the watchdog | HIGH | 2 |
 | `cf.dns` | D | DNS records in Cloudflare (adds non-public details to `dns.records`) | Cloudflare API | CRITICAL | 2 |
@@ -71,6 +71,30 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 | `ts.acl` | D | ACL policy changed | Tailscale API | HIGH | 2 |
 | `ts.device-approval` | P | Device approval enabled | Tailscale API | HIGH | 2 |
 | `acc.manual-review` | P | Quarterly confirmation: 2FA/passkey enabled for every account in `manual_review.items`; recovery codes kept offline | checklist in the weekly report | MEDIUM | 2 |
+
+Notes for `acc.hibp` (plugin `hibp`): one request per address, at most one every 7 s, so up to 7 addresses fit into the 60 s timeout. The result is kept in memory for 20 hours: a tighter schedule sends no extra requests, only a restart does. Breaches that already exist on the first run become the baseline without a finding; breaches HIBP has not verified are marked `verified: false`.
+
+Notes for `gh.*` (plugin `github`, asset `accounts.github`):
+
+- The detect checks run hourly, `gh.rulesets` and `gh.repo-security` daily, over every repository the account owns and the token can see. If one repository cannot be read, the whole check is an ERROR instead of an incomplete snapshot.
+- Keys are stored as SHA-256 fingerprints, as shown by GitHub. Webhook URLs often contain a secret, so only the host and a hash of the URL are stored. Actions secrets: names only; GitHub never returns values, so a changed value is not detected.
+- `gh.collaborators` leaves out the owner. Organization repositories are not covered.
+- `gh.rulesets` accepts a ruleset or classic branch protection. `gh.repo-security` requires secret scanning and push protection for public repositories only, Dependabot alerts for all. Both skip archived repositories and forks.
+- Token: fine-grained PAT for **all repositories**, read-only: Metadata, Administration, Webhooks, Secrets.
+
+Notes for `cf.*` (plugin `cloudflare`, asset `accounts.cloudflare`, all `zones` in one run):
+
+- `cf.dns`: name, type, content, priority, TTL and proxy state of every record, including the origin addresses that are hidden from public DNS. Runs every 15 minutes.
+- `cf.settings`: SSL mode "Full (strict)" (off or "Flexible" is FAIL, anything else WARN), "Always Use HTTPS", HSTS of at least 180 days, and an enabled response header transform rule. HSTS also counts if a transform rule sets `Strict-Transport-Security`.
+- `cf.audit`: entries of the last 30 days whose actor is not `accounts.cloudflare.user`, hourly. An attacker using your own login or API token is not recognized as foreign. Actor IP addresses are not stored.
+- Token, read-only: Zone, Zone Settings, DNS and Transform Rules for your zones; Account Settings (audit log) for your account.
+
+Notes for `ts.*` (plugin `tailscale`, asset `vpn`):
+
+- `ts.devices`: name, owner, OS, tags and approval state per device; `expected` tells whether the name is listed in `vpn.expected_devices`. Addresses, versions and "last seen" are left out. Runs every 15 minutes.
+- `ts.key-expiry`: `warn_days` (default 14). Key expiry may be disabled for tagged devices, for every `nas` in the inventory and for the names in `servers`. Devices shared into the tailnet are skipped.
+- `ts.acl`: the complete policy as JSON; a change that only reorders rules is not detected (this matters for `ssh` rules only).
+- OAuth client scopes, all read-only: `devices:core:read`, `policy_file:read`, `feature_settings:read`.
 
 ## Network
 
@@ -98,10 +122,12 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 | `nas.package-change` | D | Package installed or removed | syslog | HIGH | 2 |
 | `nas.backup.age` | P | Last successful Hyper Backup < 26 h ago | syslog | HIGH | 2 |
 | `nas.snapshot.age` | P | Last snapshot < 26 h ago | syslog | HIGH | 2 |
-| `nas.exposure-lan` | P | Only expected services open (e.g. DSM HTTPS 5001, SMB 445); no SSH 22, Telnet 23, HTTP 5000 or FTP 21 | nmap from the hub against the LAN IP | HIGH | 2 |
+| `nas.exposure-lan` | P | Only expected services open (e.g. DSM HTTPS 5001, SMB 445); no SSH 22, Telnet 23, HTTP 5000 or FTP 21 | TCP connect scan from the hub against the LAN IP | HIGH | 2 |
 | `nas.manual-review` | P | Quarterly confirmation: `admin` disabled, 2FA enforced, auto block on, firewall rules, QuickConnect off, auto update on, Security Advisor clean | checklist in the weekly report | MEDIUM | 2 |
 
 The LAN subnet comes from `sites[].lan` in the inventory.
+
+`nas.exposure-lan` (plugin `synology`, needs `lan_ip`) tries TCP ports 1 to `max_port` (default 10000) once a day and fails for every open port that is not in `expected_lan_ports`. No open port at all is UNKNOWN, as the NAS is then probably off or filters the hub. UDP is not scanned. If the hub runs on the NAS itself, the DSM firewall may treat it differently from other devices on the LAN.
 
 ## Windows PC (osquery)
 
@@ -120,3 +146,12 @@ The LAN subnet comes from `sites[].lan` in the inventory.
 | `pc.os-patch` | P | Last Windows update < 35 days ago | `patches` | MEDIUM | 3 |
 | `pc.tailscale` | P | Tailscale service running | `services` | MEDIUM | 3 |
 | `pc.agent-freshness` | P | Last report younger than `max_report_age_days` | hub | LOW | 3 |
+
+Notes for `pc.*` (plugin `windows-agent`, one asset per entry under `pcs`):
+
+- The checks evaluate the latest report every 15 minutes. A query that failed on the PC makes its check an ERROR, never an empty result. Before the first report, posture checks are UNKNOWN and detect checks an ERROR.
+- Version numbers in paths, the random suffix of per-user services (`CDPUserSvc_3f2a1`), and program and extension versions are removed, so ordinary updates raise no finding.
+- `pc.listening-ports`, `pc.programs` and `pc.browser-extensions` only report additions. Ports from 49152 up are dynamic and shown as `dynamic`. A program that listens only now and then can be reported again each time it comes back.
+- `pc.bitlocker` checks the drive in `drive` (default `C:`). `pc.os-patch`: `max_age_days` (default 35).
+- `pc.daily-user-not-admin` warns if a logged-in user is a direct member of the local Administrators group.
+- `pc.agent-freshness` uses the hub's receive time, not the PC's clock.

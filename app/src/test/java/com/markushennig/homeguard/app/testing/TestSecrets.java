@@ -10,7 +10,10 @@ import java.util.Map;
 @Singleton
 public class TestSecrets {
 
-    public static final Map<String, String> VALUES = Map.of("TEST_SMTP_PASSWORD", "test-password");
+    public static final Map<String, String> VALUES = Map.of(
+            "TEST_SMTP_PASSWORD", "test-password",
+            // SHA-256 of "test-device-token"
+            "TEST_AGENT_TOKEN_HASH", com.markushennig.homeguard.core.diff.Hashing.sha256("test-device-token"));
 
     @Produces
     @Mock

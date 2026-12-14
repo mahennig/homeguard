@@ -30,6 +30,21 @@ public final class AssetCatalog {
                         website.checks(), website));
             }
         }
+        inventory.accounts().githubAccount().ifPresent(github ->
+                assets.add(new Asset("account:github", Area.ACCOUNT, "github", github.user(), Map.of(), github)));
+        if (inventory.accounts().hibp() != null) {
+            assets.add(new Asset("account:hibp", Area.ACCOUNT, "hibp", "Email addresses", Map.of(),
+                    inventory.accounts().hibp()));
+        }
+        if (inventory.accounts().cloudflare() != null) {
+            assets.add(new Asset("account:cloudflare", Area.ACCOUNT, "cloudflare", "Cloudflare", Map.of(),
+                    inventory.accounts().cloudflare()));
+        }
+        if (inventory.vpn() != null) {
+            var vpn = inventory.vpn();
+            assets.add(new Asset("account:" + vpn.type(), Area.ACCOUNT, vpn.type(),
+                    vpn.tailnet() == null ? vpn.type() : vpn.tailnet(), Map.of(), vpn));
+        }
         return List.copyOf(assets);
     }
 }

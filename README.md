@@ -78,6 +78,7 @@ Channels are plugins: email (SMTP) first, later e.g. Telegram or ntfy.
 | Deployment templates (`deploy/`) incl. Caddy for a custom domain | draft, not yet tested on a NAS |
 | Windows agent (`agent/`) | draft, not yet tested on Windows |
 | Hub (Quarkus, Gradle): engine, findings, mail alerts, website/DNS/CT/domain checks, public IP sync | Phase 1 (E1–E4) implemented; PostgreSQL integration tests and app start (dev mode) verified locally |
+| Plugins for GitHub, Cloudflare, Tailscale, HIBP, Windows PCs and NAS port exposure (parts of Phase 2 and 3) | implemented and tested with mocked sources; not yet run against real accounts or devices |
 | Release images (GHCR, amd64/arm64, cosign) | done, runs on tag `v*` |
 
 **Enable once in the repo settings:** secret scanning + push protection, Dependabot alerts, private vulnerability reporting, a branch ruleset for `main`. Locally: `pip install pre-commit && pre-commit install`.

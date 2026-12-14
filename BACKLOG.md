@@ -58,12 +58,12 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 ## Phase 2 – Accounts, router, NAS
 
 ### E5 Account plugin
-- **E5-1** GitHub: `gh.ssh-keys`, `gh.deploy-keys`, `gh.webhooks`, `gh.collaborators`, `gh.actions-secrets`, `gh.rulesets`, `gh.repo-security`.
+- **E5-1** GitHub: `gh.ssh-keys`, `gh.deploy-keys`, `gh.webhooks`, `gh.collaborators`, `gh.actions-secrets`, `gh.rulesets`, `gh.repo-security`. *(Done; tested against a mocked API, not yet against GitHub.)*
   AC: a new deploy key in a test repo → CRITICAL within one run.
 - **E5-2** gitleaks as a watchdog job across all your repos.
-- **E5-3** Cloudflare: `cf.dns`, `cf.settings`, `cf.audit` (filter: actions not made by your own account).
-- **E5-4** Tailscale: `ts.devices`, `ts.key-expiry`, `ts.acl`, `ts.device-approval`.
-- **E5-5** HIBP: `acc.hibp` for all addresses in the inventory, at most one run per day.
+- **E5-3** Cloudflare: `cf.dns`, `cf.settings`, `cf.audit` (filter: actions not made by your own account). *(Done; tested against a mocked API, not yet against Cloudflare. The DNS correlation from ARCHITECTURE.md is still open.)*
+- **E5-4** Tailscale: `ts.devices`, `ts.key-expiry`, `ts.acl`, `ts.device-approval`. *(Done; tested against a mocked API, not yet against Tailscale.)*
+- **E5-5** HIBP: `acc.hibp` for all addresses in the inventory, at most one run per day. *(Done; tested against a mocked API, not yet against HIBP.)*
 - **E5-6** Manual quarterly checklists (`acc.manual-review`, `nas.manual-review`): shown in the weekly report, confirmed via a link in the dashboard.
 
 ### E6 FRITZ!Box plugin (TR-064)
@@ -76,15 +76,15 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 - **E7-1** Syslog receiver (TCP 5514, `127.0.0.1` only), parser for DSM log formats.
 - **E7-2** Rules: `nas.login.foreign-ip`, `nas.login.failures`, `nas.user-created`, `nas.package-change`, `nas.backup.age`, `nas.snapshot.age`.
   AC: provoked failed logins → HIGH finding.
-- **E7-3** `nas.exposure-lan`: nmap from the hub against the NAS's LAN IP, expected ports from the inventory.
+- **E7-3** `nas.exposure-lan`: port scan from the hub against the NAS's LAN IP, expected ports from the inventory. *(Done with TCP connects instead of nmap; not yet tested against a NAS.)*
 
 ## Phase 3 – PC, untrusted networks, dashboard
 
 ### E8 Windows agent
-- **E8-1** Endpoint `POST /api/agent/report` with a device token (stored hashed).
+- **E8-1** Endpoint `POST /api/agent/report` with a device token (stored hashed). *(Done.)*
 - **E8-2** `agent/queries.json` and the PowerShell agent; installation by script including Task Scheduler. *(Draft done, not yet tested on Windows.)*
   AC: the report arrives over Tailscale, also from a site with `trusted: false`.
-- **E8-3** `pc.*` checks as listed in CHECKS.md.
+- **E8-3** `pc.*` checks as listed in CHECKS.md. *(Done; tested with sample reports, not yet with a real PC.)*
   AC: a new local admin for testing → CRITICAL.
 - **E8-4** `net.untrusted.hosts` from `arp_cache`, only when the PC is on a network with `trusted: false` (detected via the gateway MAC).
 
