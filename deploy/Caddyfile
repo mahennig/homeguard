@@ -1,0 +1,31 @@
+# Nur für dashboard.mode: vpn-domain (ADR-9).
+# Wildcard-Zertifikat per DNS-01, damit der Subdomain-Name nicht in CT-Logs auftaucht.
+{
+	admin off
+	email {$ACME_EMAIL}
+	http_port 8080
+	https_port 8443
+	auto_https disable_redirects
+}
+
+*.{$HOMEGUARD_ZONE} {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_DNS_EDIT_TOKEN}
+	}
+
+	@dashboard host {$HOMEGUARD_DOMAIN}
+	handle @dashboard {
+		reverse_proxy hub:8080
+		header {
+			Strict-Transport-Security "max-age=31536000"
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "DENY"
+			Referrer-Policy "no-referrer"
+			-Server
+		}
+	}
+
+	handle {
+		abort
+	}
+}

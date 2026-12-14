@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "comment": "osquery queries for the Windows agent. Keys are snapshot names; the hub maps them to pc.* checks. Admin group is matched by SID so it works on localized Windows (e.g. 'Administratoren').",
+  "queries": {
+    "os_version": "SELECT name, version, build FROM os_version;",
+    "bitlocker": "SELECT drive_letter, protection_status, conversion_status, encryption_method FROM bitlocker_info;",
+    "security_center": "SELECT firewall, autoupdate, antivirus, antispyware, user_account_control, windows_security_center_service FROM windows_security_center;",
+    "local_admins": "SELECT u.username, u.uuid AS sid, u.type FROM user_groups ug JOIN users u ON u.uid = ug.uid JOIN groups g ON g.gid = ug.gid WHERE g.group_sid = 'S-1-5-32-544';",
+    "logged_in_users": "SELECT DISTINCT user, type FROM logged_in_users;",
+    "startup_items": "SELECT name, path, args, source, status, username FROM startup_items;",
+    "services_auto": "SELECT name, display_name, path, module_path, user_account FROM services WHERE start_type = 'AUTO_START';",
+    "scheduled_tasks": "SELECT name, path, action, enabled FROM scheduled_tasks WHERE path NOT LIKE '\\Microsoft\\%';",
+    "listening_ports": "SELECT DISTINCT p.name, p.path, lp.port, lp.protocol, lp.address FROM listening_ports lp JOIN processes p USING (pid) WHERE lp.address NOT IN ('127.0.0.1', '::1');",
+    "programs": "SELECT name, version, publisher FROM programs;",
+    "browser_extensions": "SELECT browser_type, name, identifier, version, permissions FROM chrome_extensions;",
+    "patches": "SELECT hotfix_id, installed_on FROM patches;",
+    "tailscale_service": "SELECT name, status, start_type FROM services WHERE name = 'Tailscale';",
+    "default_route": "SELECT gateway, interface FROM routes WHERE destination = '0.0.0.0';",
+    "arp_cache": "SELECT address, mac, interface FROM arp_cache WHERE permanent = '0';"
+  }
+}

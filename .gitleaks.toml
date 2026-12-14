@@ -1,0 +1,10 @@
+title = "homeguard gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders and secret references are not secrets"
+regexes = [
+  '''\$\{[A-Z][A-Z0-9_]*\}''',
+]

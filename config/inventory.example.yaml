@@ -1,0 +1,131 @@
+# yaml-language-server: $schema=./inventory.schema.json
+# homeguard – Beispiel-Inventar
+# Kopieren nach config/inventory.yaml (steht in .gitignore) bzw. ins private Config-Repo.
+# Secrets nur als ${ENV_VAR}-Referenz.
+
+version: 1
+
+owner:
+  timezone: Europe/Berlin
+
+alerts:
+  channels:
+    - type: mail
+      smtp:
+        host: smtp.example.com
+        port: 587
+        username: alerts@example.com
+        password: ${SMTP_PASSWORD}
+      to: you@example.com
+      subject_prefix: "[homeguard]"
+  routing:
+    CRITICAL: immediate
+    HIGH: daily
+    MEDIUM: weekly
+    LOW: weekly
+  schedules:
+    daily: "30 7 * * *"
+    weekly: "0 8 * * MON"
+  heartbeat_url: ${HEARTBEAT_PING_URL}
+
+dashboard:
+  mode: vpn-domain
+  domain: homeguard.example.com
+  listen_ip: 100.64.0.10
+  tls:
+    challenge: dns-01
+    provider: cloudflare
+    token: ${CLOUDFLARE_DNS_EDIT_TOKEN}
+    wildcard: true
+
+plugins:
+  enabled:
+    - website
+    - watchdog-sync
+    - github
+    - cloudflare
+    - tailscale
+    - hibp
+    - fritzbox
+    - synology
+    - windows-agent
+
+checks:
+  "dns.caa":
+    enabled: false
+
+sites:
+  - id: home
+    lan: 192.168.178.0/24
+    trusted: true
+    router:
+      type: fritzbox
+      host: fritz.box
+      user: homeguard
+      password: ${FRITZ_PASSWORD}
+  - id: second-flat
+    lan: 192.168.1.0/24
+    trusted: false
+    router:
+      type: unmanaged
+
+vpn:
+  type: tailscale
+  tailnet: example-tailnet.ts.net
+  client_id: ${TS_CLIENT_ID}
+  client_secret: ${TS_CLIENT_SECRET}
+  expected_devices: [nas, laptop, phone]
+
+nas:
+  - name: nas
+    type: synology
+    site: home
+    lan_ip: 192.168.178.10
+    expected_lan_ports: [445, 5001]
+    syslog_port: 5514
+
+pcs:
+  - name: laptop
+    os: windows
+    sites: [home, second-flat]
+    agent_token_hash: ${LAPTOP_AGENT_TOKEN_HASH}
+    max_report_age_days: 7
+
+websites:
+  - domain: example.com
+    hosting: github-pages
+    proxy: cloudflare
+    repo: you/example-site
+    deploy_workflows: [deploy]
+    paths: [/, /about/]
+  - domain: example.org
+    hosting: shared-hosting
+    deploy: manual
+    paths: [/]
+    checks:
+      "web.content":
+        severity: CRITICAL
+
+accounts:
+  hibp:
+    api_key: ${HIBP_API_KEY}
+    emails: [you@example.com]
+  github:
+    user: you
+    token: ${GITHUB_READONLY_TOKEN}
+    watchdog:
+      repo: you/homeguard-watchdog
+      token: ${GITHUB_WATCHDOG_VARS_TOKEN}
+  cloudflare:
+    token: ${CLOUDFLARE_READONLY_TOKEN}
+    zones: [example.com]
+  manual_review:
+    interval: quarterly
+    items:
+      - Registrar
+      - Webhoster
+      - Zweites Mailkonto
+
+canaries:
+  count: 4
+  last_tested: 2026-01-01

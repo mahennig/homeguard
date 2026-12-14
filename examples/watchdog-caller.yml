@@ -1,0 +1,20 @@
+# Copy to .github/workflows/watchdog.yml in your PRIVATE watchdog repository.
+# Set the repository variable HOME_PUBLIC_IP (the hub updates it automatically later).
+name: watchdog
+
+on:
+  schedule:
+    - cron: "0 4 * * *"   # daily, UTC
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  watchdog:
+    # Pin to a release tag or commit SHA, never to main.
+    uses: mahennig/homeguard/.github/workflows/watchdog.yml@v0.1.0
+    with:
+      target_ip: ${{ vars.HOME_PUBLIC_IP }}
+      expected_open_ports: ""
+      domains: "example.com,example.org"
+      tls_warn_days: 14

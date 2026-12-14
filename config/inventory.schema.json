@@ -1,0 +1,312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mahennig/homeguard/config/inventory.schema.json",
+  "title": "homeguard inventory",
+  "description": "Describes one homeguard installation: sites, assets, accounts, alerting and overrides. Secrets must be ${ENV_VAR} references.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "owner", "alerts", "plugins"],
+  "properties": {
+    "version": { "const": 1 },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timezone"],
+      "properties": {
+        "timezone": { "type": "string", "pattern": "^[A-Za-z]+(/[A-Za-z_+-]+)+$|^UTC$" }
+      }
+    },
+    "alerts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channels"],
+      "properties": {
+        "channels": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/channel" } },
+        "routing": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "CRITICAL": { "$ref": "#/$defs/delivery" },
+            "HIGH": { "$ref": "#/$defs/delivery" },
+            "MEDIUM": { "$ref": "#/$defs/delivery" },
+            "LOW": { "$ref": "#/$defs/delivery" }
+          }
+        },
+        "schedules": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "daily": { "$ref": "#/$defs/cron" },
+            "weekly": { "$ref": "#/$defs/cron" }
+          }
+        },
+        "heartbeat_url": { "$ref": "#/$defs/secretRef" }
+      }
+    },
+    "dashboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["vpn", "vpn-domain", "public"] },
+        "domain": { "$ref": "#/$defs/hostname" },
+        "listen_ip": { "type": "string" },
+        "tls": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["challenge", "provider", "token"],
+          "properties": {
+            "challenge": { "const": "dns-01" },
+            "provider": { "enum": ["cloudflare"] },
+            "token": { "$ref": "#/$defs/secretRef" },
+            "wildcard": { "type": "boolean", "default": true }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "enum": ["vpn-domain", "public"] } } },
+          "then": { "required": ["domain", "tls"] }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "vpn-domain" } } },
+          "then": { "required": ["listen_ip"] }
+        }
+      ]
+    },
+    "plugins": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": ["website", "watchdog-sync", "github", "cloudflare", "tailscale", "hibp", "fritzbox", "synology", "windows-agent"]
+          }
+        }
+      }
+    },
+    "checks": { "$ref": "#/$defs/checkOverrides" },
+    "sites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "lan", "trusted", "router"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "lan": { "$ref": "#/$defs/cidr" },
+          "trusted": { "type": "boolean" },
+          "router": { "$ref": "#/$defs/router" }
+        }
+      }
+    },
+    "vpn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["tailscale"] },
+        "tailnet": { "type": "string" },
+        "client_id": { "$ref": "#/$defs/secretRef" },
+        "client_secret": { "$ref": "#/$defs/secretRef" },
+        "expected_devices": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+      }
+    },
+    "nas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "type", "site"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "type": { "enum": ["synology"] },
+          "site": { "$ref": "#/$defs/id" },
+          "lan_ip": { "$ref": "#/$defs/ipv4" },
+          "expected_lan_ports": { "$ref": "#/$defs/ports" },
+          "syslog_port": { "$ref": "#/$defs/port" },
+          "checks": { "$ref": "#/$defs/checkOverrides" }
+        }
+      }
+    },
+    "pcs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "os", "agent_token_hash"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "os": { "enum": ["windows"] },
+          "sites": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+          "agent_token_hash": { "$ref": "#/$defs/secretRef" },
+          "max_report_age_days": { "type": "integer", "minimum": 1, "default": 7 },
+          "checks": { "$ref": "#/$defs/checkOverrides" }
+        }
+      }
+    },
+    "websites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["domain", "hosting"],
+        "properties": {
+          "domain": { "$ref": "#/$defs/hostname" },
+          "enabled": { "type": "boolean", "default": true },
+          "hosting": { "enum": ["github-pages", "shared-hosting", "self-hosted", "other"] },
+          "proxy": { "enum": ["cloudflare", "none"] },
+          "registrar": { "type": "string" },
+          "repo": { "$ref": "#/$defs/repo" },
+          "deploy": { "enum": ["github-actions", "manual"] },
+          "deploy_workflows": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "paths": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^/" } },
+          "checks": { "$ref": "#/$defs/checkOverrides" }
+        }
+      }
+    },
+    "accounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hibp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["api_key", "emails"],
+          "properties": {
+            "api_key": { "$ref": "#/$defs/secretRef" },
+            "emails": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/emailOrPlaceholder" } }
+          }
+        },
+        "github": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["user", "token"],
+          "properties": {
+            "user": { "type": "string", "pattern": "^[A-Za-z0-9-]+$" },
+            "token": { "$ref": "#/$defs/secretRef" },
+            "watchdog": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["repo", "token"],
+              "properties": {
+                "repo": { "$ref": "#/$defs/repo" },
+                "token": { "$ref": "#/$defs/secretRef" }
+              }
+            }
+          }
+        },
+        "cloudflare": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["token", "zones"],
+          "properties": {
+            "token": { "$ref": "#/$defs/secretRef" },
+            "zones": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/hostname" } }
+          }
+        },
+        "manual_review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["items"],
+          "properties": {
+            "interval": { "enum": ["monthly", "quarterly", "yearly"], "default": "quarterly" },
+            "items": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+          }
+        }
+      }
+    },
+    "canaries": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Only count and last test date. Never names or locations.",
+      "properties": {
+        "count": { "type": "integer", "minimum": 0 },
+        "last_tested": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "secretRef": {
+      "type": "string",
+      "pattern": "^\\$\\{[A-Z][A-Z0-9_]*\\}$",
+      "description": "Reference to an environment variable or Docker secret, e.g. ${SMTP_PASSWORD}. Plain-text secrets are rejected."
+    },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "cron": { "type": "string", "pattern": "^\\S+( \\S+){4}$" },
+    "delivery": { "enum": ["immediate", "daily", "weekly", "off"] },
+    "channel": {
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": ["type", "smtp", "to"],
+          "properties": {
+            "type": { "const": "mail" },
+            "min_severity": { "$ref": "#/$defs/severity" },
+            "smtp": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["host", "port", "username", "password"],
+              "properties": {
+                "host": { "type": "string", "minLength": 1 },
+                "port": { "$ref": "#/$defs/port" },
+                "username": { "type": "string", "minLength": 1 },
+                "password": { "$ref": "#/$defs/secretRef" },
+                "starttls": { "type": "boolean", "default": true }
+              }
+            },
+            "to": { "$ref": "#/$defs/emailOrPlaceholder" },
+            "subject_prefix": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "severity": { "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
+    "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "ports": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/port" } },
+    "ipv4": { "type": "string", "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)$" },
+    "cidr": { "type": "string", "pattern": "^((25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1?\\d?\\d)/(3[0-2]|[12]?\\d)$" },
+    "hostname": { "type": "string", "pattern": "^(\\*\\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}$" },
+    "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$" },
+    "emailOrPlaceholder": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+    "router": {
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": ["type", "host", "user", "password"],
+          "properties": {
+            "type": { "const": "fritzbox" },
+            "host": { "type": "string" },
+            "user": { "type": "string" },
+            "password": { "$ref": "#/$defs/secretRef" }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": { "type": { "const": "unmanaged" } }
+        }
+      ]
+    },
+    "checkOverride": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "severity": { "$ref": "#/$defs/severity" },
+        "schedule": { "$ref": "#/$defs/cron" }
+      },
+      "additionalProperties": { "type": ["string", "number", "boolean", "array"] }
+    },
+    "checkOverrides": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)*(\\.\\*)?$" },
+      "additionalProperties": { "$ref": "#/$defs/checkOverride" }
+    }
+  }
+}

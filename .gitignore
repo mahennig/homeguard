@@ -1,0 +1,5 @@
+config/inventory.yaml
+.env
+secrets/
+target/
+data/

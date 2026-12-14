@@ -1,0 +1,131 @@
+# Reusable watchdog: outside-in checks that run independently of the hub.
+# Call it from a PRIVATE repository – logs of public repositories are public.
+# Example caller: examples/watchdog-caller.yml
+name: watchdog
+
+on:
+  workflow_call:
+    inputs:
+      target_ip:
+        description: Public IPv4 of the home connection (pass vars.HOME_PUBLIC_IP)
+        type: string
+        default: ""
+      expected_open_ports:
+        description: Comma-separated TCP ports that may be open, e.g. "443". Empty = none.
+        type: string
+        default: ""
+      top_ports:
+        description: Number of most common TCP ports to scan
+        type: number
+        default: 1000
+      domains:
+        description: Comma-separated domains for TLS and HTTPS checks
+        type: string
+        default: ""
+      tls_warn_days:
+        description: Fail if a certificate expires in fewer days
+        type: number
+        default: 14
+
+permissions: {}
+
+jobs:
+  portscan:
+    name: Port scan home connection
+    if: inputs.target_ip != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TARGET_IP: ${{ inputs.target_ip }}
+      EXPECTED: ${{ inputs.expected_open_ports }}
+      TOP_PORTS: ${{ inputs.top_ports }}
+    steps:
+      - name: Validate and mask inputs
+        run: |
+          echo "::add-mask::$TARGET_IP"
+          if ! [[ "$TARGET_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+            echo "::error::target_ip is not an IPv4 address"; exit 1
+          fi
+          if [[ -n "$EXPECTED" && ! "$EXPECTED" =~ ^[0-9]+(,[0-9]+)*$ ]]; then
+            echo "::error::expected_open_ports must look like '443,8443'"; exit 1
+          fi
+
+      - name: Install nmap
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nmap > /dev/null
+
+      - name: Scan
+        run: |
+          # TCP connect scan, no ping (home routers drop ICMP). Output never contains the IP in logs.
+          nmap -Pn -sT -T3 --open --top-ports "$TOP_PORTS" -oG scan.gnmap "$TARGET_IP" > /dev/null
+          open=$(grep -oE '[0-9]+/open' scan.gnmap | cut -d/ -f1 | sort -u || true)
+          expected=$(tr ',' '\n' <<< "$EXPECTED" | sed '/^$/d' | sort -u)
+          unexpected=$(comm -23 <(printf '%s\n' $open | sed '/^$/d') <(printf '%s\n' $expected | sed '/^$/d') | paste -sd, -)
+          missing=$(comm -13 <(printf '%s\n' $open | sed '/^$/d') <(printf '%s\n' $expected | sed '/^$/d') | paste -sd, -)
+
+          {
+            echo "### Port scan"
+            echo "| | Ports |"
+            echo "|---|---|"
+            echo "| Open | ${open//$'\n'/, } |"
+            echo "| Expected | ${EXPECTED:-none} |"
+            echo "| Unexpected | ${unexpected:-none} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ -n "$missing" ]]; then
+            echo "::warning::Expected ports not reachable: $missing"
+          fi
+          if [[ -n "$unexpected" ]]; then
+            echo "::error::Unexpected open TCP ports: $unexpected"
+            exit 1
+          fi
+          echo "No unexpected open ports."
+
+  websites:
+    name: TLS and HTTPS checks
+    if: inputs.domains != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DOMAINS: ${{ inputs.domains }}
+      WARN_DAYS: ${{ inputs.tls_warn_days }}
+    steps:
+      - name: Check domains
+        run: |
+          fail=0
+          {
+            echo "### Websites"
+            echo "| Domain | Cert days left | HTTPS status | HTTP→HTTPS |"
+            echo "|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          IFS=',' read -ra list <<< "$DOMAINS"
+          for d in "${list[@]}"; do
+            d="${d// /}"
+            if ! [[ "$d" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]]; then
+              echo "::error::Invalid domain: $d"; fail=1; continue
+            fi
+
+            end=$(echo | timeout 15 openssl s_client -servername "$d" -connect "$d:443" 2>/dev/null \
+                  | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+            if [[ -z "$end" ]]; then
+              echo "::error::$d: no TLS certificate received"; fail=1
+              echo "| $d | – | – | – |" >> "$GITHUB_STEP_SUMMARY"; continue
+            fi
+            days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+            if (( days < WARN_DAYS )); then
+              echo "::error::$d: certificate expires in $days days"; fail=1
+            fi
+
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$d/" || echo 000)
+            if ! [[ "$code" =~ ^[23][0-9][0-9]$ ]]; then
+              echo "::error::$d: HTTPS returned $code"; fail=1
+            fi
+
+            redirect=$(curl -s -o /dev/null -w '%{redirect_url}' --max-time 15 "http://$d/" || true)
+            if [[ "$redirect" == https://* ]]; then https_redirect=yes; else
+              https_redirect=no; echo "::warning::$d: HTTP does not redirect to HTTPS"
+            fi
+
+            echo "| $d | $days | $code | $https_redirect |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit $fail
