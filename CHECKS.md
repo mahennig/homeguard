@@ -80,6 +80,13 @@ Notes for `gh.*` (plugin `github`, asset `accounts.github`):
 - `gh.rulesets` accepts a ruleset or classic branch protection. `gh.repo-security` requires secret scanning and push protection for public repositories only, Dependabot alerts for all. Both skip archived repositories and forks.
 - Token: fine-grained PAT for **all repositories**, read-only: Metadata, Administration, Webhooks, Secrets.
 
+Notes for `ts.*` (plugin `tailscale`, asset `vpn`):
+
+- `ts.devices`: name, owner, OS, tags and approval state per device; `expected` tells whether the name is listed in `vpn.expected_devices`. Addresses, versions and "last seen" are left out. Runs every 15 minutes.
+- `ts.key-expiry`: `warn_days` (default 14). Key expiry may be disabled for tagged devices, for every `nas` in the inventory and for the names in `servers`. Devices shared into the tailnet are skipped.
+- `ts.acl`: the complete policy as JSON; a change that only reorders rules is not detected (this matters for `ssh` rules only).
+- OAuth client scopes, all read-only: `devices:core:read`, `policy_file:read`, `feature_settings:read`.
+
 ## Network
 
 | ID | Type | What | Source | Severity | Phase |

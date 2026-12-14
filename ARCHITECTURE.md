@@ -176,7 +176,7 @@ public interface AlertChannel {
 | GitHub (watchdog) | fine-grained PAT | Variables: write, private watchdog repo only |
 | Cloudflare | API token | Zone: Read, DNS: Read, Audit Logs: Read, your zones only |
 | Cloudflare (optional, ADR-9) | API token for Caddy | DNS: Edit, one zone only; belongs to the reverse proxy, not the hub |
-| Tailscale | OAuth client | `devices:read`, `policy_file:read` |
+| Tailscale | OAuth client | `devices:core:read`, `policy_file:read`, `feature_settings:read` |
 | HIBP | API key | paid subscription |
 | FRITZ!Box | dedicated user | TR-064 only, no access from the internet |
 | SMTP | app password | alert account, sending only |

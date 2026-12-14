@@ -32,6 +32,11 @@ public final class AssetCatalog {
         }
         inventory.accounts().githubAccount().ifPresent(github ->
                 assets.add(new Asset("account:github", Area.ACCOUNT, "github", github.user(), Map.of(), github)));
+        if (inventory.vpn() != null) {
+            var vpn = inventory.vpn();
+            assets.add(new Asset("account:" + vpn.type(), Area.ACCOUNT, vpn.type(),
+                    vpn.tailnet() == null ? vpn.type() : vpn.tailnet(), Map.of(), vpn));
+        }
         return List.copyOf(assets);
     }
 }

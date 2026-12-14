@@ -62,7 +62,7 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
   AC: a new deploy key in a test repo → CRITICAL within one run.
 - **E5-2** gitleaks as a watchdog job across all your repos.
 - **E5-3** Cloudflare: `cf.dns`, `cf.settings`, `cf.audit` (filter: actions not made by your own account).
-- **E5-4** Tailscale: `ts.devices`, `ts.key-expiry`, `ts.acl`, `ts.device-approval`.
+- **E5-4** Tailscale: `ts.devices`, `ts.key-expiry`, `ts.acl`, `ts.device-approval`. *(Done; tested against a mocked API, not yet against Tailscale.)*
 - **E5-5** HIBP: `acc.hibp` for all addresses in the inventory, at most one run per day.
 - **E5-6** Manual quarterly checklists (`acc.manual-review`, `nas.manual-review`): shown in the weekly report, confirmed via a link in the dashboard.
 

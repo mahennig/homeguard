@@ -20,6 +20,7 @@ public record Inventory(
         Plugins plugins,
         Map<String, CheckOverride> checks,
         List<Site> sites,
+        Vpn vpn,
         List<Nas> nas,
         List<Pc> pcs,
         List<Website> websites,
@@ -105,6 +106,18 @@ public record Inventory(
     public record Router(String type, String host, String user, SecretRef password) {
         public boolean isFritzbox() {
             return "fritzbox".equals(type);
+        }
+    }
+
+    /** Overlay VPN. Currently only {@code tailscale}. */
+    public record Vpn(String type, String tailnet, SecretRef clientId, SecretRef clientSecret,
+            List<String> expectedDevices) {
+        public Vpn {
+            expectedDevices = expectedDevices == null ? List.of() : List.copyOf(expectedDevices);
+        }
+
+        public boolean isTailscale() {
+            return "tailscale".equals(type);
         }
     }
 

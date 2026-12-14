@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":plugins:website"))
     implementation(project(":plugins:fritzbox"))
     implementation(project(":plugins:github"))
+    implementation(project(":plugins:tailscale"))
     implementation(libs.quarkus.arc)
     implementation(libs.quarkus.rest)
     implementation(libs.quarkus.smallrye.health)
