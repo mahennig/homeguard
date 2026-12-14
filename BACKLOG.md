@@ -14,7 +14,7 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 ### E0 Repo hygiene (public repo)
 - **E0-1** Secret scanning + push protection, Dependabot, CodeQL, branch ruleset on `main`, gitleaks pre-commit hook, `SECURITY.md`. *(CI files done; GitHub settings manual.)*
   AC: a test commit with a fake token is blocked locally by gitleaks and on GitHub by push protection.
-- **E0-2** Release pipeline: multi-arch image (`amd64`, `arm64`) to GHCR via Quarkus' Jib extension, signed, on tag `v*`.
+- **E0-2** Release pipeline: multi-arch image (`amd64`, `arm64`) to GHCR via Quarkus' Jib extension, signed, on tag `v*`. *(Done: `.github/workflows/release.yml`, keyless cosign.)*
 
 ### E1 Hub skeleton
 - **E1-1** Quarkus project as a Gradle multi-project build (Kotlin DSL): `core`, `plugins:*`, `app`; versions in `gradle/libs.versions.toml`; Gradle wrapper committed; enable the `gradle` ecosystem in `.github/dependabot.yml`.

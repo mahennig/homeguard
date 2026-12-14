@@ -20,6 +20,7 @@ quarkus-jdbc-postgresql = { module = "io.quarkus:quarkus-jdbc-postgresql" }
 quarkus-flyway = { module = "io.quarkus:quarkus-flyway" }
 quarkus-scheduler = { module = "io.quarkus:quarkus-scheduler" }
 quarkus-qute = { module = "io.quarkus:quarkus-qute" }
+quarkus-container-image-jib = { module = "io.quarkus:quarkus-container-image-jib" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 testcontainers = { module = "org.testcontainers:testcontainers" }
 quarkus-junit = { module = "io.quarkus:quarkus-junit5" }

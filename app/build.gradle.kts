@@ -17,6 +17,7 @@ dependencies {
     implementation(libs.quarkus.flyway)
     implementation(libs.quarkus.scheduler)
     implementation(libs.quarkus.qute)
+    implementation(libs.quarkus.container.image.jib)
     implementation(libs.flyway.postgresql)
 
     testImplementation(libs.quarkus.junit)
