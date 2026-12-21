@@ -2,7 +2,7 @@
 quarkus = "4.0.2"
 assertj = "3.27.7"
 json-schema-validator = "3.0.9"
-wiremock = "3.13.2"
+wiremock = "3.13.3"
 greenmail = "2.1.18"
 jsoup = "1.24.1"
 dnsjava = "3.7.1"
