@@ -1,5 +1,5 @@
 [versions]
-quarkus = "4.0.2"
+quarkus = "4.0.2.1"
 assertj = "3.27.7"
 json-schema-validator = "3.0.9"
 wiremock = "3.13.3"
