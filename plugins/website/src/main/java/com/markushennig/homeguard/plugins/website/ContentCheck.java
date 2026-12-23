@@ -9,6 +9,7 @@ import com.markushennig.homeguard.core.diff.Hashing;
 import com.markushennig.homeguard.core.http.HttpFetcher;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import java.io.IOException;
 import java.net.URI;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -99,16 +100,17 @@ public class ContentCheck extends WebsiteCheck {
         return urls;
     }
 
-    private static String hashAsset(HttpFetcher http, String url) {
+    /** A missing asset (e.g. 404) is part of the snapshot, a temporary failure aborts the run. */
+    private static String hashAsset(HttpFetcher http, String url) throws IOException, InterruptedException {
+        URI uri;
         try {
-            HttpFetcher.Response response = http.get(URI.create(url));
-            return response.ok() ? Hashing.sha256(response.body()) : "http-" + response.status();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return "interrupted";
-        } catch (Exception e) {
-            return "error-" + e.getClass().getSimpleName();
+            uri = URI.create(url);
+        } catch (IllegalArgumentException e) {
+            return "invalid-url";
         }
+        HttpFetcher.Response response = http.get(uri);
+        PageFetcher.requireNoTemporaryFailure(response);
+        return response.ok() ? Hashing.sha256(response.body()) : "http-" + response.status();
     }
 
     private static String pathOf(String url) {
