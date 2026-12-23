@@ -95,7 +95,7 @@ Each severity can be set to `immediate`, `daily`, `weekly` or `off`. Each channe
 | `homeguard-config` | **private** | your `inventory.yaml`, personal hardening checklist, canary list |
 | `homeguard-watchdog` | **private** | workflow call with schedule and the repo variable `HOME_PUBLIC_IP` |
 
-Secrets are in none of these repos, only in the `.env` on the host and as GitHub secrets in the watchdog repo.
+Secrets are in none of these repos, only in `.env` and `hub.env` on the host and as GitHub secrets in the watchdog repo.
 
 **Getting the inventory onto the host:** copy it by hand, or clone the private config repo onto the host with a **read-only deploy key**.
 
