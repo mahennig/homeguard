@@ -1,0 +1,37 @@
+{#include dashboard/layout}
+{#title}homeguard: {overview.findings.size} open{/title}
+<h1>{#if overview.findings.size == 0}No open findings{#else if overview.findings.size == 1}1 open finding{#else}{overview.findings.size} open findings{/if}</h1>
+
+{#if overview.areas}
+<table class="areas">
+<thead><tr><th scope="col">Area</th><th scope="col">Score</th><th scope="col">Open</th></tr></thead>
+<tbody>
+{#for a in overview.areas}
+<tr><th scope="row">{a.area}</th><td>{#if a.score != null}{a.score} / 100{#else}no data{/if}</td><td>{a.openFindings}</td></tr>
+{/for}
+</tbody>
+</table>
+{/if}
+
+{#if overview.findings}
+<ul class="findings">
+{#for f in overview.findings}
+<li><span class="severity {f.severity}">{f.severity}</span>
+<a href="/findings/{f.id}">{f.title}</a>
+<small>{f.asset}, since {f.since}{#if f.acknowledged}, acknowledged{/if}</small></li>
+{/for}
+</ul>
+{/if}
+
+<h2>Checks</h2>
+{#if overview.failed}
+<p>{overview.failed.size} of {overview.checks} checks failed on their last run. While a check fails, it cannot report changes.</p>
+<ul class="failed">
+{#for r in overview.failed}
+<li><code>{r.checkId}</code> on {r.asset}, {r.lastRun}<br><small>{r.lastError}</small></li>
+{/for}
+</ul>
+{#else}
+<p>{overview.checks} checks planned, none failed on its last run.</p>
+{/if}
+{/include}

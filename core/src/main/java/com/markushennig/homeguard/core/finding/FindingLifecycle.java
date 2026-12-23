@@ -24,7 +24,7 @@ import tools.jackson.databind.node.ObjectNode;
  *
  * <p>DETECT: the first snapshot becomes the baseline without a finding. A different hash produces a structured diff
  * and exactly one finding; repeating the same change only updates {@code lastSeen}. A further change while the
- * finding is open updates it and notifies again. Returning to the baseline resolves the finding. Correlated changes
+ * finding is open updates it, reopens it if it was acknowledged, and notifies again. Returning to the baseline resolves the finding. Correlated changes
  * become EXPECTED and are accepted as the new baseline.
  *
  * <p>POSTURE: FAIL opens a finding with the configured severity, WARN one level lower; PASS resolves it. Escalation
@@ -96,6 +96,7 @@ public class FindingLifecycle {
             f.snapshotHash = hash;
             f.lastSeen = now;
             f.severity = moreSevere(f.severity, severity);
+            f.status = FindingStatus.OPEN; // an acknowledgement covers only the change the person has seen
             f.notifiedAt = null;
             return new LifecycleEvent(LifecycleEvent.Type.FINDING_ESCALATED, store.save(f), true);
         }
@@ -126,6 +127,7 @@ public class FindingLifecycle {
             f.lastSeen = now;
             if (escalated) {
                 f.severity = effective;
+                f.status = FindingStatus.OPEN;
                 f.notifiedAt = null;
             }
             return new LifecycleEvent(escalated ? LifecycleEvent.Type.FINDING_ESCALATED

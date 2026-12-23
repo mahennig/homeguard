@@ -89,8 +89,9 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 - **E8-4** `net.untrusted.hosts` from `arp_cache`, only when the PC is on a network with `trusted: false` (detected via the gateway MAC).
 
 ### E9 Dashboard and score
-- **E9-1** Overview: score 0–100 per area (weighted posture results), open findings, latest runs.
-- **E9-2** Finding actions: acknowledge, mark as expected (accept baseline), close.
+- **E9-1** Overview: score 0–100 per area (weighted posture results), open findings, latest runs. *(Done; shows failed latest runs.)*
+- **E9-2** Finding actions: acknowledge, mark as expected (accept baseline), close. *(Done.)*
+  AC: accepting a change raises no finding on the next run; a change that arrived after the page was loaded is not accepted along with it; a request from another website is rejected.
 - **E9-3** Score trend in the weekly report.
 - **E9-4** Dashboard on a custom domain (ADR-9): Caddy in the compose project, `dashboard.mode: vpn-domain`, wildcard certificate via DNS-01. *(Templates in `deploy/`, not yet tested.)*
   AC: the domain opens the dashboard only with the VPN on; no connection without it; the subdomain does not appear on crt.sh.

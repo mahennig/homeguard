@@ -1,0 +1,47 @@
+{#include dashboard/layout}
+{#title}{detail.finding.severity}: {detail.finding.title}{/title}
+<p><span class="severity {detail.finding.severity}">{detail.finding.severity}</span></p>
+<h1>{detail.finding.title}</h1>
+<dl>
+<dt>Status</dt><dd>{detail.status}{#if detail.resolved}, {detail.resolved}{/if}</dd>
+<dt>Check</dt><dd><code>{detail.finding.checkId}</code></dd>
+<dt>Asset</dt><dd>{detail.finding.asset}</dd>
+<dt>First seen</dt><dd>{detail.finding.firstSeen}</dd>
+<dt>Last seen</dt><dd>{detail.finding.lastSeen}</dd>
+{#if detail.finding.correlation}<dt>Explained by</dt><dd>{detail.finding.correlation}</dd>{/if}
+</dl>
+
+{#if detail.finding.fixHint}
+<h2>Fix</h2>
+<p>{detail.finding.fixHint}</p>
+{/if}
+
+{#if detail.finding.changes}
+<h2>Changes</h2>
+<pre tabindex="0">{#for c in detail.finding.changes}{c}
+{/for}</pre>
+{/if}
+
+{#if detail.active}
+<h2>Actions</h2>
+{#if detail.acceptable}
+<form method="post" action="/findings/{detail.finding.id}/accept">
+<input type="hidden" name="snapshot" value="{detail.snapshot}">
+<button class="primary">I made this change</button>
+<p>The state shown above becomes the new baseline. Only do this if you recognise every line.</p>
+</form>
+{/if}
+{#if !detail.acknowledged}
+<form method="post" action="/findings/{detail.finding.id}/acknowledge">
+<input type="hidden" name="snapshot" value="{detail.snapshot}">
+<button>Acknowledge</button>
+<p>You are looking into it. The finding stays open; you are notified again if something else changes.</p>
+</form>
+{/if}
+<form method="post" action="/findings/{detail.finding.id}/close">
+<input type="hidden" name="snapshot" value="{detail.snapshot}">
+<button>Close</button>
+<p>The finding is dealt with. If the next run still sees the problem, it opens a new one.</p>
+</form>
+{/if}
+{/include}
