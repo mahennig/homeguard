@@ -102,6 +102,20 @@ class FindingLifecycleTest {
     }
 
     @Test
+    void acknowledgementCoversOnlyTheChangeThePersonHasSeen() {
+        snapshot("{\"A\":[\"192.0.2.1\"]}", T0);
+        snapshot("{\"A\":[\"192.0.2.2\"]}", T0.plusSeconds(60));
+        FindingRecord finding = store.findings.get(0);
+        finding.status = FindingStatus.ACKNOWLEDGED;
+
+        snapshot("{\"A\":[\"192.0.2.2\"]}", T0.plusSeconds(120));
+        assertThat(finding.status).as("same change").isEqualTo(FindingStatus.ACKNOWLEDGED);
+
+        snapshot("{\"A\":[\"192.0.2.3\"]}", T0.plusSeconds(180));
+        assertThat(finding.status).as("another change").isEqualTo(FindingStatus.OPEN);
+    }
+
+    @Test
     void revertToBaselineResolvesTheFinding() {
         snapshot("{\"A\":[\"192.0.2.1\"]}", T0);
         snapshot("{\"A\":[\"192.0.2.2\"]}", T0.plusSeconds(60));

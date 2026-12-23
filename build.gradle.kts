@@ -28,6 +28,18 @@ subprojects {
                 events("failed", "skipped")
                 exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             }
+            // One line per test class, so that the CI log shows whether the integration tests really ran
+            addTestListener(object : TestListener {
+                override fun beforeSuite(suite: TestDescriptor) = Unit
+                override fun beforeTest(test: TestDescriptor) = Unit
+                override fun afterTest(test: TestDescriptor, result: TestResult) = Unit
+                override fun afterSuite(suite: TestDescriptor, result: TestResult) {
+                    if (suite.className != null && suite.parent?.className == null) {
+                        logger.lifecycle("${suite.className}: ${result.testCount} tests, "
+                                + "${result.failedTestCount} failed, ${result.skippedTestCount} skipped")
+                    }
+                }
+            })
         }
     }
 }

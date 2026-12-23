@@ -142,6 +142,7 @@ public interface AlertChannel {
    - DNS changed and the Cloudflare audit log shows a change by your own account → `EXPECTED`.
    - No correlation source (e.g. manual FTP upload) → finding with an "Expected, accept baseline" link that only works over the VPN.
 4. An open finding is not reported again; repeats only update `lastSeen`.
+5. In the dashboard a person can accept a change as the new baseline (`USER`), acknowledge the finding, or close it. Any further change reopens an acknowledged finding.
 
 ## Architecture decisions (ADRs)
 
@@ -164,6 +165,8 @@ public interface AlertChannel {
 | Container escape | non-root user, `read_only: true`, `cap_drop: [ALL]` (LAN scans are TCP connect scans and need no raw sockets), `no-new-privileges`, **no** Docker socket |
 | Token theft | all tokens read-only and with an expiry date, only as Docker secrets or in `hub.env` with mode `600`; the hub container never sees `.env` with the DNS edit token for Caddy |
 | Dashboard access | VPN only, plus a VPN ACL: your own devices only |
+| Forged actions (another website open in the same browser) | actions need `Sec-Fetch-Site: same-origin`, pages cannot be framed, no JavaScript (strict CSP) |
+| Accepting something unseen | an action applies only to the snapshot shown on the page; if the finding has changed since, nothing happens |
 | Manipulated results | watchdog and heartbeat are independent; canary alerts bypass the hub |
 | Data loss | database volume in the regular backup |
 | Supply chain | Dependabot, CodeQL, Gradle wrapper validation, signed releases, image digest pinned in `compose.yaml` |

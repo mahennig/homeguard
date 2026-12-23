@@ -88,6 +88,28 @@ public final class TestChecks {
         }
     }
 
+    /** Second DETECT check, so that the dashboard test does not disturb the lifecycle test. */
+    @ApplicationScoped
+    public static class Changing extends SiteCheck {
+        public static volatile String device = "aa:bb";
+
+        @Override
+        public String id() {
+            return "test.changing";
+        }
+
+        @Override
+        public Kind kind() {
+            return Kind.DETECT;
+        }
+
+        @Override
+        public CheckOutcome run(Asset asset, CheckContext ctx) {
+            return CheckOutcome.snapshot(tools.jackson.databind.node.JsonNodeFactory.instance.objectNode()
+                    .put("device", device));
+        }
+    }
+
     @ApplicationScoped
     public static class Broken extends SiteCheck {
         @Override
