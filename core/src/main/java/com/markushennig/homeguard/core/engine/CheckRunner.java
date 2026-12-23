@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * Runs a single check with a timeout. Never throws: every failure, including a timeout or a result of the wrong
+ * Runs a single check with a timeout, by default the engine's, otherwise {@link Check#timeout()}. Never throws: every failure, including a timeout or a result of the wrong
  * kind, becomes {@link RunOutcome#ERROR}.
  */
 public class CheckRunner implements AutoCloseable {
@@ -35,11 +35,12 @@ public class CheckRunner implements AutoCloseable {
     }
 
     public RunResult run(Check check, Asset asset, CheckContext ctx) {
+        Duration limit = check.timeout().orElse(timeout);
         Instant started = clock.instant();
         long t0 = System.nanoTime();
         Future<CheckOutcome> future = executor.submit(() -> check.run(asset, ctx));
         try {
-            CheckOutcome outcome = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            CheckOutcome outcome = future.get(limit.toMillis(), TimeUnit.MILLISECONDS);
             long ms = elapsedMs(t0);
             if (outcome == null) {
                 return RunResult.error(started, ms, "check returned no result");
@@ -53,7 +54,7 @@ public class CheckRunner implements AutoCloseable {
             return RunResult.ok(started, ms, outcome);
         } catch (TimeoutException e) {
             future.cancel(true);
-            return RunResult.error(started, elapsedMs(t0), "timed out after " + timeout.toSeconds() + " s");
+            return RunResult.error(started, elapsedMs(t0), "timed out after " + limit.toSeconds() + " s");
         } catch (ExecutionException e) {
             return RunResult.error(started, elapsedMs(t0), describe(e.getCause()));
         } catch (InterruptedException e) {

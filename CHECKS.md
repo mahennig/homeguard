@@ -72,7 +72,7 @@ Notes and parameters (set per check under `checks:` or per website, see CONFIGUR
 | `ts.device-approval` | P | Device approval enabled | Tailscale API | HIGH | 2 |
 | `acc.manual-review` | P | Quarterly confirmation: 2FA/passkey enabled for every account in `manual_review.items`; recovery codes kept offline | checklist in the weekly report | MEDIUM | 2 |
 
-Notes for `acc.hibp` (plugin `hibp`): one request per address, at most one every 7 s, so up to 7 addresses fit into the 60 s timeout. The result is kept in memory for 20 hours: a tighter schedule sends no extra requests, only a restart does. Breaches that already exist on the first run become the baseline without a finding; breaches HIBP has not verified are marked `verified: false`.
+Notes for `acc.hibp` (plugin `hibp`): one request per address, at most one every 7 s, so about 40 addresses fit into the check's 5 min timeout. The result is kept in memory for 20 hours: a tighter schedule sends no extra requests, only a restart does. Breaches that already exist on the first run become the baseline without a finding; breaches HIBP has not verified are marked `verified: false`.
 
 Notes for `gh.*` (plugin `github`, asset `accounts.github`):
 

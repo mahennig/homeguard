@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import tools.jackson.databind.JsonNode;
@@ -64,6 +65,12 @@ public class CtNewCertsCheck extends WebsiteCheck {
     @Override
     public DiffMode diffMode() {
         return DiffMode.ADDITIONS_ONLY;
+    }
+
+    /** Two queries of up to 90 s each, plus rate limit and one retry. */
+    @Override
+    public Optional<Duration> timeout() {
+        return Optional.of(Duration.ofMinutes(5));
     }
 
     @Override
