@@ -4,6 +4,7 @@ import com.markushennig.homeguard.app.persistence.CheckRunEntity;
 import com.markushennig.homeguard.app.persistence.FindingEntity;
 import com.markushennig.homeguard.core.alert.Alert;
 import com.markushennig.homeguard.core.alert.AlertRouter;
+import com.markushennig.homeguard.core.check.Area;
 import com.markushennig.homeguard.core.check.Severity;
 import com.markushennig.homeguard.core.engine.RunOutcome;
 import com.markushennig.homeguard.core.finding.FindingStatus;
@@ -38,6 +39,9 @@ public class DigestService {
 
     private static final Logger LOG = Logger.getLogger(DigestService.class);
     private static final Duration WEEK = Duration.ofDays(7);
+    /** Sorted here, not in SQL: severities are stored as text, so the database would list LOW before MEDIUM. */
+    private static final Comparator<FindingEntity> MOST_SEVERE_FIRST =
+            Comparator.<FindingEntity, Severity>comparing(f -> f.severity).thenComparing(f -> f.firstSeen);
 
     @Inject
     Inventory inventory;
@@ -74,7 +78,8 @@ public class DigestService {
         Pending pending = QuarkusTransaction.requiringNew().call(() -> {
             List<FindingEntity> findings = FindingEntity.<FindingEntity>list(
                     "from FindingEntity f join fetch f.asset where f.status = ?1 and f.notifiedAt is null "
-                            + "and f.severity in ?2 order by f.severity, f.firstSeen", FindingStatus.OPEN, daily);
+                            + "and f.severity in ?2", FindingStatus.OPEN, daily)
+                    .stream().sorted(MOST_SEVERE_FIRST).toList();
             return new Pending(findings.stream().map(f -> f.id).toList(),
                     findings.stream().map(f -> Views.of(f, zone)).toList());
         });
@@ -103,10 +108,11 @@ public class DigestService {
         }
         Report report = QuarkusTransaction.requiringNew().call(() -> {
             List<FindingEntity> open = FindingEntity.<FindingEntity>list(
-                    "from FindingEntity f join fetch f.asset where f.status in ?1 order by f.severity, f.firstSeen",
+                    "from FindingEntity f join fetch f.asset where f.status in ?1",
                     List.of(FindingStatus.OPEN, FindingStatus.ACKNOWLEDGED));
             Map<String, List<Views.FindingView>> byArea = new LinkedHashMap<>();
-            open.stream().sorted(Comparator.comparing(f -> f.asset.area))
+            open.stream().sorted(Comparator.<FindingEntity, Area>comparing(f -> f.asset.area)
+                            .thenComparing(MOST_SEVERE_FIRST))
                     .forEach(f -> byArea.computeIfAbsent(f.asset.area.name(), k -> new java.util.ArrayList<>())
                             .add(Views.of(f, zone)));
             List<Views.AreaGroup> areas = byArea.entrySet().stream()
