@@ -49,6 +49,12 @@ Assert (($sids -join ',') -eq 'S-1-5-18,S-1-5-32-544') 'only SYSTEM and Administ
 Assert ($output -match 'TEST_PC_AGENT_TOKEN_HASH=([0-9a-f]{64})') 'the installer prints the token hash'
 $tokenHash = $Matches[1]
 
+# An administrator with an umlaut in the name, as on German PCs (built from the code point: PowerShell 5.1 reads
+# scripts without BOM as ANSI)
+$umlautAdmin = 'hg' + [char]0xFC + 'ser'
+New-LocalUser -Name $umlautAdmin -Password $password | Out-Null
+Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $umlautAdmin
+
 # 3. Local HTTPS server with a certificate this machine trusts
 $cert = Join-Path $work 'cert.pem'
 $key = Join-Path $work 'key.pem'
@@ -90,7 +96,8 @@ assert not nested, f"rows must be objects: {nested}"
 assert set(body["results"]) | set(body["errors"]) == set(queries), "queries are missing"
 assert not body["errors"], "queries failed"
 assert len(body["results"]["os_version"]) == 1
-assert body["results"]["local_admins"], "no local administrators found"
+admins = [row["username"] for row in body["results"]["local_admins"]]
+assert "hg\u00fcser" in admins, f"administrator with umlaut missing or garbled: {admins}"
 for k, v in sorted(body["results"].items()):
     print(f"{k}: {len(v)} rows")
 '@
@@ -100,4 +107,5 @@ for k, v in sorted(body["results"].items()):
     Assert ($LASTEXITCODE -eq 0) 'the report has the format the hub expects'
 } finally {
     Stop-Process -Id $hub.Id -Force -ErrorAction SilentlyContinue
+    Remove-LocalUser -Name $umlautAdmin
 }
