@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.markushennig.homeguard.core.check.Area;
 import com.markushennig.homeguard.core.check.Asset;
+import com.markushennig.homeguard.core.check.Check;
+import com.markushennig.homeguard.core.check.CheckContext;
 import com.markushennig.homeguard.core.check.CheckOutcome;
 import com.markushennig.homeguard.core.check.CheckSettings;
 import com.markushennig.homeguard.core.check.Kind;
@@ -16,6 +18,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.node.JsonNodeFactory;
@@ -59,6 +62,26 @@ class CheckEngineTest {
         assertThat(recorded.get("b.broken").outcome()).isEqualTo(RunOutcome.ERROR);
         assertThat(recorded.get("b.broken").error()).isEqualTo("IllegalStateException: boom");
         assertThat(recorded.get("c.ok").outcome()).isEqualTo(RunOutcome.OK);
+    }
+
+    @Test
+    void aCheckCanHaveALongerTimeoutThanTheEngine() {
+        var slow = new Check() {
+            @Override public String id() { return "slow.source"; }
+            @Override public String plugin() { return "website"; }
+            @Override public Area area() { return Area.WEBSITE; }
+            @Override public Kind kind() { return Kind.POSTURE; }
+            @Override public String defaultSchedule() { return "0 * * * *"; }
+            @Override public Severity defaultSeverity() { return Severity.HIGH; }
+            @Override public boolean appliesTo(Asset asset) { return true; }
+            @Override public Optional<Duration> timeout() { return Optional.of(Duration.ofSeconds(30)); }
+            @Override public CheckOutcome run(Asset asset, CheckContext ctx) throws InterruptedException {
+                Thread.sleep(700);
+                return CheckOutcome.pass("done");
+            }
+        };
+
+        assertThat(engine.execute(new CheckPlan.Entry(slow, ASSET, SETTINGS)).outcome()).isEqualTo(RunOutcome.OK);
     }
 
     @Test

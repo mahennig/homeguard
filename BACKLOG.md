@@ -82,7 +82,7 @@ Format: story with acceptance criteria (AC). Order within a phase is the recomme
 
 ### E8 Windows agent
 - **E8-1** Endpoint `POST /api/agent/report` with a device token (stored hashed). *(Done.)*
-- **E8-2** `agent/queries.json` and the PowerShell agent; installation by script including Task Scheduler. *(Draft done, not yet tested on Windows.)*
+- **E8-2** `agent/queries.json` and the PowerShell agent; installation by script including Task Scheduler. *(Done; CI installs and runs it on Windows against a test hub, not yet tested on a real PC.)*
   AC: the report arrives over Tailscale, also from a site with `trusted: false`.
 - **E8-3** `pc.*` checks as listed in CHECKS.md. *(Done; tested with sample reports, not yet with a real PC.)*
   AC: a new local admin for testing → CRITICAL.

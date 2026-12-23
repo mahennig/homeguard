@@ -1,5 +1,8 @@
 package com.markushennig.homeguard.core.check;
 
+import java.time.Duration;
+import java.util.Optional;
+
 /**
  * A single check. Implementations are {@code @ApplicationScoped} beans in a plugin module. Checks are read-only
  * towards target systems (ADR-1) and never fix anything (ADR-6).
@@ -29,6 +32,11 @@ public interface Check {
      * Exception messages must not contain secrets.
      */
     CheckOutcome run(Asset asset, CheckContext ctx) throws Exception;
+
+    /** Upper limit for one run, for checks with slow or rate-limited sources; empty means the engine's default (60 s). */
+    default Optional<Duration> timeout() {
+        return Optional.empty();
+    }
 
     /** For DETECT checks: which changes raise a finding. */
     default DiffMode diffMode() {

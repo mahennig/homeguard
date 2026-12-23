@@ -162,7 +162,7 @@ public interface AlertChannel {
 | Risk | Measure |
 |---|---|
 | Container escape | non-root user, `read_only: true`, `cap_drop: [ALL]` (LAN scans are TCP connect scans and need no raw sockets), `no-new-privileges`, **no** Docker socket |
-| Token theft | all tokens read-only and with an expiry date, only as Docker secrets or in `.env` with mode `600` |
+| Token theft | all tokens read-only and with an expiry date, only as Docker secrets or in `hub.env` with mode `600`; the hub container never sees `.env` with the DNS edit token for Caddy |
 | Dashboard access | VPN only, plus a VPN ACL: your own devices only |
 | Manipulated results | watchdog and heartbeat are independent; canary alerts bypass the hub |
 | Data loss | database volume in the regular backup |
@@ -186,7 +186,8 @@ public interface AlertChannel {
 ```
 /volume1/docker/homeguard/
 ├── compose.yaml            # hub + postgres (+ optional caddy), image from GHCR
-├── .env                    # secrets, mode 600
+├── .env                    # compose settings, database password, Caddy's DNS token; mode 600
+├── hub.env                 # the hub's secrets, mode 600
 ├── config/inventory.yaml   # from the private config repo
 └── data/postgres/
 ```
@@ -197,4 +198,4 @@ public interface AlertChannel {
 - Expose the dashboard only inside the tailnet:
   - Default: `tailscale serve --bg http://127.0.0.1:8080` → `https://<nas>.<tailnet>.ts.net`
   - Custom domain (ADR-9): `docker compose --profile vpn-domain up -d`, then `tailscale serve --bg --tcp 443 tcp://127.0.0.1:8443`; Caddy terminates TLS with the wildcard certificate. Check the syntax for your Tailscale version.
-- Templates: `deploy/compose.yaml`, `deploy/Caddyfile`, `deploy/Dockerfile.caddy`, `deploy/.env.example`.
+- Templates: `deploy/compose.yaml`, `deploy/Caddyfile`, `deploy/Dockerfile.caddy`, `deploy/.env.example`, `deploy/hub.env.example`.

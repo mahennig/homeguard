@@ -18,6 +18,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -82,6 +83,12 @@ public class HibpCheck implements Check {
     @Override
     public boolean appliesTo(Asset asset) {
         return asset.is(Inventory.Hibp.class);
+    }
+
+    /** One request every 7 s: enough for about 40 addresses. */
+    @Override
+    public Optional<Duration> timeout() {
+        return Optional.of(Duration.ofMinutes(5));
     }
 
     @Override

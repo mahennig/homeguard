@@ -6,7 +6,7 @@ homeguard checks two things across every area:
 - **Posture:** Is everything hardened the way it should be? Each check returns `PASS` / `WARN` / `FAIL` plus a concrete fix hint.
 - **Detect:** Has something changed that didn't come from you? Snapshot → compare with the accepted baseline → finding → alert.
 
-> Status: specification and tooling are in place; the hub itself is next (see [Status](#status)).
+> Status: the hub runs its checks and sends alerts in tests and dev mode; there is no release yet (see [Status](#status)).
 
 ## Goals
 
@@ -76,7 +76,7 @@ Channels are plugins: email (SMTP) first, later e.g. Telegram or ntfy.
 | Watchdog as a reusable workflow (port scan, TLS, HTTPS, content hash) | done |
 | Repo security: CI, CodeQL, Dependabot, gitleaks, Gradle wrapper validation | done; GitHub settings are manual (see below) |
 | Deployment templates (`deploy/`) incl. Caddy for a custom domain | draft, not yet tested on a NAS |
-| Windows agent (`agent/`) | draft, not yet tested on Windows |
+| Windows agent (`agent/`) | installed and run on Windows in CI against a test hub, not yet on a real PC |
 | Hub (Quarkus, Gradle): engine, findings, mail alerts, website/DNS/CT/domain checks, public IP sync | Phase 1 (E1–E4) implemented; PostgreSQL integration tests and app start (dev mode) verified locally |
 | Plugins for GitHub, Cloudflare, Tailscale, HIBP, Windows PCs and NAS port exposure (parts of Phase 2 and 3) | implemented and tested with mocked sources; not yet run against real accounts or devices |
 | Release images (GHCR, amd64/arm64, cosign) | done, runs on tag `v*` |
@@ -100,7 +100,7 @@ Health: `http://127.0.0.1:8080/q/health`. The Gradle wrapper is committed and va
 .github/workflows/   ci.yml, codeql.yml, watchdog.yml (reusable)
 agent/               Windows agent: install.ps1, homeguard-agent.ps1, queries.json
 config/              inventory.schema.json, inventory.example.yaml
-deploy/              compose.yaml, Caddyfile, Dockerfile.caddy, .env.example
+deploy/              compose.yaml, Caddyfile, Dockerfile.caddy, .env.example, hub.env.example
 examples/            watchdog-caller.yml for your private watchdog repo
 tools/               validate_inventory.py
 core/                check API, inventory, engine, baseline/diff, alert routing

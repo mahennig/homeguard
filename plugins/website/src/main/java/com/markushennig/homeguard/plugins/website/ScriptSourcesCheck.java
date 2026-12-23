@@ -8,6 +8,7 @@ import com.markushennig.homeguard.core.check.Kind;
 import com.markushennig.homeguard.core.check.Severity;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import java.io.IOException;
 import java.util.Locale;
 import java.util.TreeSet;
 import org.jsoup.nodes.Element;
@@ -60,6 +61,10 @@ public class ScriptSourcesCheck extends WebsiteCheck {
         var iframes = new TreeSet<String>();
         for (String path : site.paths()) {
             var page = PageFetcher.fetch(ctx.http(), endpoints, site.domain(), path);
+            if (page.status() >= 400) {
+                // an error page has no scripts: accepting that as baseline would report all known hosts as new later
+                throw new IOException(path + " answered HTTP " + page.status() + ", no snapshot taken");
+            }
             for (Element e : page.document().select("script[src]")) {
                 thirdParty(e.absUrl("src"), site.domain(), scripts);
             }

@@ -1,5 +1,6 @@
 # homeguard – deployment (e.g. Synology Container Manager)
-# 1. Copy .env.example to .env, fill it in, mode 600
+# 1. Copy .env.example to .env and hub.env.example to hub.env, fill them in, mode 600.
+#    The hub only gets hub.env: the DNS edit token for Caddy in .env must never reach it (ADR-1).
 # 2. Copy config/inventory.yaml from your private config repo next to this file
 # 3. Default (dashboard via *.ts.net):       docker compose up -d
 #    Custom domain, VPN only (ADR-9):        docker compose --profile vpn-domain up -d
@@ -15,7 +16,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     tmpfs: [/tmp]
     mem_limit: 512m
-    env_file: .env
+    env_file: hub.env
     environment:
       HOMEGUARD_INVENTORY: /config/inventory.yaml
       QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://db:5432/homeguard

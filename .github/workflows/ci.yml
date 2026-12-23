@@ -51,6 +51,20 @@ jobs:
         if: hashFiles('gradlew') != ''
         run: ./gradlew build --no-daemon
 
+  windows-agent:
+    name: Windows agent
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install osquery
+        run: choco install osquery --no-progress -y
+      - name: Install the agent and check its report
+        shell: powershell   # Windows PowerShell 5.1, like the scheduled task
+        run: ./agent/test/Test-Agent.ps1
+
   gitleaks:
     name: Secret scan
     runs-on: ubuntu-latest

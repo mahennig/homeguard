@@ -42,8 +42,13 @@ try {
     if (-not (Test-Path $osqueryi)) { throw "osqueryi not found at $osqueryi" }
 
     $pack = Get-Content (Join-Path $BaseDir 'queries.json') -Raw | ConvertFrom-Json
+    # osquery's JSON is passed on as text. Windows PowerShell 5.1 would turn re-serialized arrays into
+    # {"value": [...], "Count": n}, which the hub rejects.
     $results = [ordered]@{}
     $errors = [ordered]@{}
+
+    # osqueryi writes UTF-8; without this, names with umlauts arrive garbled
+    try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { Write-Log 'cannot switch the console to UTF-8' }
 
     foreach ($q in $pack.queries.PSObject.Properties) {
         try {
@@ -53,19 +58,23 @@ try {
             $ErrorActionPreference = 'Stop'
             if ($LASTEXITCODE -ne 0) { throw "osqueryi exit code $LASTEXITCODE" }
             $text = ($raw | Out-String).Trim()
-            $results[$q.Name] = if ($text) { @($text | ConvertFrom-Json) } else { @() }
+            if (-not $text) { $text = '[]' }
+            if (-not $text.StartsWith('[')) { throw 'osqueryi returned no JSON array' }
+            $null = $text | ConvertFrom-Json   # throws if the output is not valid JSON
+            $results[$q.Name] = $text
         } catch {
             $errors[$q.Name] = $_.Exception.Message
         }
     }
 
-    $body = [ordered]@{
-        device        = $config.device_name
-        agent_version = $AgentVersion
-        collected_at  = (Get-Date).ToUniversalTime().ToString('o')
-        results       = $results
-        errors        = $errors
-    } | ConvertTo-Json -Depth 8 -Compress
+    $resultsJson = ($results.GetEnumerator() | ForEach-Object {
+        (ConvertTo-Json ([string]$_.Key)) + ':' + $_.Value
+    }) -join ','
+    $body = '{"device":' + (ConvertTo-Json ([string]$config.device_name)) +
+        ',"agent_version":' + (ConvertTo-Json $AgentVersion) +
+        ',"collected_at":' + (ConvertTo-Json (Get-Date).ToUniversalTime().ToString('o')) +
+        ',"results":{' + $resultsJson + '}' +
+        ',"errors":' + (ConvertTo-Json $errors -Compress) + '}'
 
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $headers = @{ Authorization = "Bearer $(Get-DeviceToken)" }
